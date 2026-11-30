@@ -5595,8 +5595,12 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   const ehVendidas = (l) => !!(l && l.observacao && l.observacao.includes(VENDIDAS));
   // Tirar o lote de "Em processo" usa queijos_dispensar, que pede permissão para editar o estoque de queijos.
   const podeVendidas = () => !!(window.SN && SN.pode && SN.pode('queijos', 'editar'));
+  // Observação sem a linha da marca (a marca é controlada pela caixa "Peças já vendidas").
+  const semMarca = (t) => String(t || '').split('\n').filter((x) => x.trim() !== VENDIDAS).join('\n').trim();
   function camposHTML(l) {
     l = l || {};
+    const vendidas = ehVendidas(l);
+    const obs = l.id && podeVendidas() ? semMarca(l.observacao) : (l.observacao || '');
     return `
       <label>Produto<select name="produto" required>${''}</select></label>
       <div class="two">
@@ -5616,14 +5620,14 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
           <button type="button" class="link-btn" data-mais-parte>+ Somar outro volume de leite e peças</button>
           <p class="pr-soma-total" data-soma-total aria-live="polite"></p>
         </div>
-        ${!l.id && podeVendidas() ? `<label class="check pr-compartilhado pr-vendidas"><input type="checkbox" name="vendidas"> Peças já vendidas (lançar só para registro da produção)</label>
-        <p class="hint pr-vendidas-dica" data-vendidas-dica hidden>O leite, as peças e o lote entram no Resumo da produção, mas as peças não ficam em processo nem entram no estoque. Use para produções cujas peças já saíram da fábrica. Precisa de internet.</p>` : ''}
+        ${podeVendidas() ? `<label class="check pr-compartilhado pr-vendidas"><input type="checkbox" name="vendidas" ${vendidas ? 'checked' : ''}> Peças já vendidas (lançar só para registro da produção)</label>
+        <p class="hint pr-vendidas-dica" data-vendidas-dica hidden>O leite, as peças e o lote entram no Resumo da produção, mas as peças não ficam em processo nem entram no estoque. Use para produções cujas peças já saíram da fábrica. Precisa de internet.${l.id ? ' Ao salvar, o lote sai de "Em processo".' : ''}</p>` : ''}
       </div>
       <div data-campos="creme" hidden>
         <label>Peso (kg)<input type="number" name="peso" min="0" step="any" inputmode="decimal" value="${l.peso_kg == null ? '' : l.peso_kg}" placeholder="0"></label>
       </div>
       <p class="pr-rend" data-rend></p>
-      <label>Observação<textarea name="obs" rows="2" placeholder="Opcional">${esc(l.observacao || '')}</textarea></label>`;
+      <label>Observação<textarea name="obs" rows="2" placeholder="Opcional">${esc(obs)}</textarea></label>`;
   }
   function ligarFormulario(form, selecionado) {
     const sel = form.querySelector('[name="produto"]');
@@ -5907,10 +5911,36 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const dados = lerFormulario(form); if (!dados) return;
+        const vend = form.querySelector('[name="vendidas"]');
+        const ehQueijo = produto(dados.produto_id) && produto(dados.produto_id).tipo === 'queijo';
+        const marcar = !!(vend && vend.checked && ehQueijo);
+        // Lote que precisa sair de "Em processo" (marcado agora, ou marcado antes e devolvido pelo Desfazer).
+        let tirar = false;
+        if (vend) {
+          dados.observacao = semMarca(dados.observacao);
+          if (marcar) {
+            if (SN.semInternet()) { toast('Sem internet. Marcar como peças já vendidas precisa de internet.'); return; }
+            const { data: ql, error: eq } = await sb.from('queijos_lotes').select('pecas_recebidas, dispensado').eq('lancamento_id', l.id).maybeSingle();
+            if (eq) { console.error(eq); toast('Não foi possível conferir o lote: ' + (eq.message || 'erro') + '.'); return; }
+            if (ql && !ql.dispensado && ql.pecas_recebidas > 0) { toast('Parte das peças deste lote já foi retirada para o estoque. Para encerrar o resto, use "Encerrar o lote" em Em processo.'); return; }
+            tirar = !ql || !ql.dispensado;
+            dados.observacao = dados.observacao ? VENDIDAS + '\n' + dados.observacao : VENDIDAS;
+          }
+        }
         if (!(await confereLeite(dados, l.id))) return;
         const { data, error } = await sb.from('producao_lancamentos').update(dados).eq('id', l.id).select('id');
         if (error || !data || !data.length) { console.error(error); toast('Não foi possível salvar.'); return; }
-        SN.ui.closeModal(); toast('Lançamento atualizado.'); atualizar();
+        SN.ui.closeModal();
+        if (tirar) {
+          const r = await sb.rpc('queijos_dispensar', { p_lancamento: l.id });
+          atualizar();
+          if (r.error) { console.error(r.error); toast('Lançamento atualizado, mas o lote ficou em "Em processo" (' + (r.error.message || 'erro') + '). Abra Em processo e use "Encerrar o lote" nele.'); return; }
+          toast('Lançamento atualizado como peças já vendidas. O lote saiu de "Em processo".');
+          return;
+        }
+        if (ehVendidas(l) && vend && !marcar) toast('Lançamento atualizado. Ele deixou de ser "peças já vendidas". Se o lote precisar voltar para Em processo, use Desfazer em Últimas movimentações.');
+        else toast('Lançamento atualizado.');
+        atualizar();
       });
     });
   }
@@ -6020,7 +6050,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     renderFila(); enviarFila();
   }
   let iniciado = false;
-  window.SN_Producao = { iniciar(ctx) { if (iniciado) return; iniciado = true; iniciar(ctx); }, naFila: () => minhaFila().length, periodo: () => periodoAtual,
+  window.SN_Producao = { iniciar(ctx) { if (iniciado) return; iniciado = true; iniciar(ctx); }, ehVendidas: (id) => ehVendidas(lancamentos.find((x) => x.id === id)), naFila: () => minhaFila().length, periodo: () => periodoAtual,
     // Lançamentos de queijo guardados sem internet: aparecem em "Aguardando destino" e já podem receber destino.
     lancamentosNaFila: () => minhaFila().map((i) => { const p = produto(i.dados.produto_id); return { id: i.id, dados: i.dados, nome: p ? p.nome : 'Queijo', queijo: i.dados.pecas > 0 && i.dados.peso_kg == null }; }) };
 })();
@@ -7057,9 +7087,15 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   function desfazer(movId) {
     const m = movimentos.find((x) => x.id === movId); if (!m) return;
     const l = lote(m.lote_id);
+    // Desfazer o "Encerrado em processo" devolve o lote para Em processo. Num lote lançado como
+    // "Peças já vendidas" isso quase sempre é engano (não desfaz o lançamento), então avisa com clareza.
+    const vend = m.tipo === 'dispensar' && l.lancamento_id && window.SN_Producao && SN_Producao.ehVendidas && SN_Producao.ehVendidas(l.lancamento_id);
+    const msg = m.tipo !== 'dispensar' ? 'As peças voltam para onde estavam antes.'
+      : (vend ? 'Atenção: este lote foi lançado como "Peças já vendidas". Desfazer não apaga o lançamento: o lote volta para "Em processo" com ' + pecas(m.pecas) + '. Para corrigir o lançamento, use Editar ou Excluir na lista de lançamentos do Resumo.'
+        : 'O lote volta para "Em processo" com ' + pecas(m.pecas) + '. Isto não desfaz nem apaga o lançamento de produção.');
     SN.ui.confirmar({
       titulo: 'Desfazer movimento',
-      mensagem: `${l.produto_nome}, lote ${l.lote}: ${descricao(m)}. As peças voltam para onde estavam antes.`,
+      mensagem: `${l.produto_nome}, lote ${l.lote}: ${descricao(m)}. ${msg}`,
       botao: 'Desfazer', perigo: true,
       acao: () => enviar($('cfSim'), () => sb.rpc('queijos_desfazer', { p_movimento: m.id }), 'Movimento desfeito.')
     });
