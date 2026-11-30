@@ -697,6 +697,9 @@
   .pr-queijo[hidden], [data-bloco-leite][hidden] { display: none !important; }
   .pr-compartilhado { align-items: flex-start; line-height: 1.35; }
   .pr-compartilhado input { margin-top: 2px; flex: none; }
+  .pr-vendidas { margin-top: 10px; }
+  .pr-vendidas-dica { margin: 4px 0 0 26px; }
+  .pr-badge-vendidas { color: var(--ok); background: var(--ok-soft); }
   .pr-junto { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
   .pr-rend-aviso { color: var(--warn); font-weight: 600; }
   .pr-soma { display: grid; gap: 8px; }
@@ -5450,6 +5453,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     form.querySelector('[data-campos="creme"]').hidden = tipo !== 'creme';
     const compart = tipo === 'queijo' && form.querySelector('[name="compartilhado"]').checked;
     form.querySelector('[data-bloco-leite]').hidden = compart;
+    const vend = form.querySelector('[name="vendidas"]');
+    if (vend) form.querySelector('[data-vendidas-dica]').hidden = !(tipo === 'queijo' && vend.checked);
     ajustarSoma(form, tipo === 'queijo', compart);
     form.querySelectorAll('[name="parte_pecas"]').forEach((i) => { i.required = tipo === 'queijo'; });
     form.querySelectorAll('[name="parte_leite"]').forEach((i) => { i.required = tipo === 'queijo' && !compart; });
@@ -5585,6 +5590,11 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     }
     return dados;
   }
+  // Marca gravada na observação do lançamento de peças já vendidas (só para registro da produção).
+  const VENDIDAS = 'Peças já vendidas: lançado só para registro da produção (não passou por processo nem estoque).';
+  const ehVendidas = (l) => !!(l && l.observacao && l.observacao.includes(VENDIDAS));
+  // Tirar o lote de "Em processo" usa queijos_dispensar, que pede permissão para editar o estoque de queijos.
+  const podeVendidas = () => !!(window.SN && SN.pode && SN.pode('queijos', 'editar'));
   function camposHTML(l) {
     l = l || {};
     return `
@@ -5606,6 +5616,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
           <button type="button" class="link-btn" data-mais-parte>+ Somar outro volume de leite e peças</button>
           <p class="pr-soma-total" data-soma-total aria-live="polite"></p>
         </div>
+        ${!l.id && podeVendidas() ? `<label class="check pr-compartilhado pr-vendidas"><input type="checkbox" name="vendidas"> Peças já vendidas (lançar só para registro da produção)</label>
+        <p class="hint pr-vendidas-dica" data-vendidas-dica hidden>O leite, as peças e o lote entram no Resumo da produção, mas as peças não ficam em processo nem entram no estoque. Use para produções cujas peças já saíram da fábrica. Precisa de internet.</p>` : ''}
       </div>
       <div data-campos="creme" hidden>
         <label>Peso (kg)<input type="number" name="peso" min="0" step="any" inputmode="decimal" value="${l.peso_kg == null ? '' : l.peso_kg}" placeholder="0"></label>
@@ -5683,7 +5695,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       : `<span><small>Peso</small>${fmtNum(l.peso_kg)} kg</span>`;
     return `<div class="pr-item" data-id="${l.id}">
       <div class="pr-item-top">
-        <b class="pr-nome">${esc(p.nome)}</b><span class="badge badge-recorrente">Lote ${esc(l.lote)}</span>
+        <b class="pr-nome">${esc(p.nome)}</b><span class="badge badge-recorrente">Lote ${esc(l.lote)}</span>${ehVendidas(l) ? '<span class="badge pr-badge-vendidas">Já vendidas</span>' : ''}
         ${podeEditar ? `<span class="pr-acoes"><button type="button" class="icon-btn" data-acao="editar" aria-label="Editar lançamento"><svg class="i"><use href="#i-edit"/></svg></button><button type="button" class="icon-btn" data-acao="excluir" aria-label="Excluir lançamento"><svg class="i"><use href="#i-trash"/></svg></button></span>` : ''}
       </div>
       <div class="pr-nums">${nums}</div>${extra}
@@ -5712,6 +5724,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   async function registrar(e) {
     e.preventDefault();
     const form = $('prForm'); const dados = lerFormulario(form); if (!dados) return;
+    const vend = form.querySelector('[name="vendidas"]');
+    if (vend && vend.checked && produto(dados.produto_id) && produto(dados.produto_id).tipo === 'queijo') return registrarVendidas(form, dados);
     const botao = $('prSalvar'); botao.disabled = true;
     try {
       // O número do lançamento é criado aqui, para que um envio repetido (internet que cai no meio) não duplique.
@@ -5735,9 +5749,39 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       atualizar();
     } finally { botao.disabled = false; }
   }
+  /* Peças já vendidas: grava o lançamento (entra no Resumo da produção) e logo tira o lote de "Em processo"
+     com queijos_dispensar, sem passar pelo estoque. Precisa de internet (não vai para a fila do aparelho). */
+  async function registrarVendidas(form, dados) {
+    if (SN.semInternet()) { toast('Sem internet. O lançamento de peças já vendidas precisa de internet. Tente de novo quando a internet voltar.'); return; }
+    if (!podeVendidas()) { toast('Seu usuário não pode tirar lotes de "Em processo". Peça a um administrador.'); return; }
+    const botao = $('prSalvar'); botao.disabled = true;
+    try {
+      const leite = await confereLeite(dados);
+      if (leite === false) return;
+      if (leite === 'rede') { toast('Sem internet. O lançamento de peças já vendidas precisa de internet.'); return; }
+      if (!dados.observacao.includes(VENDIDAS)) dados.observacao = dados.observacao ? VENDIDAS + '\n' + dados.observacao : VENDIDAS;
+      const id = novoId();
+      const { error } = await sb.from('producao_lancamentos').insert({ ...dados, id });
+      if (error) {
+        console.error(error);
+        toast(SN.falhaDeRede(error) ? 'Sem internet. Nada foi gravado. Tente de novo quando a internet voltar.' : 'Não foi possível registrar: ' + (error.message || 'erro desconhecido') + '.');
+        return;
+      }
+      const r = await sb.rpc('queijos_dispensar', { p_lancamento: id });
+      limparFormulario(form);
+      atualizar();
+      if (r.error) {
+        console.error(r.error);
+        toast('Produção registrada, mas o lote ficou em "Em processo" (' + (r.error.message || 'erro') + '). Abra Em processo e use "Encerrar o lote" nele.');
+        return;
+      }
+      toast('Produção registrada como peças já vendidas. Ela conta no Resumo e não entra em processo nem no estoque.');
+    } finally { botao.disabled = false; }
+  }
   function limparFormulario(form) {
     ['lote', 'leite', 'pecas', 'peso', 'obs'].forEach((n) => { form.querySelector(`[name="${n}"]`).value = ''; });
     form.querySelector('[name="compartilhado"]').checked = false;
+    const vend = form.querySelector('[name="vendidas"]'); if (vend) vend.checked = false;
     limparSoma(form);
     form.querySelector('[name="lote"]').value = loteNovo(form.querySelector('[name="data"]').value);
     delete form.dataset.semConferir;
