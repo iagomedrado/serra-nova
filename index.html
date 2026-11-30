@@ -663,6 +663,10 @@
   .pr-resumo small { display: block; color: var(--muted); font-size: .82rem; }
   @media (max-width: 760px) { .pr-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pr-resumo div:nth-child(3) { border-left: 0; } .pr-resumo div:nth-child(n+3) { border-top: 1px solid var(--line); } }
   @media (max-width: 560px) { .pr-resumo div { display: block !important; } }
+  /* Resumo da Produção com 5 números (inclui a média de leite por dia) */
+  .pr-resumo.pr-resumo5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .pr-resumo.pr-resumo5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pr-resumo5 div:nth-child(3) { border-left: 1px solid var(--line); } .pr-resumo5 div:nth-child(4) { border-left: 0; } .pr-resumo5 div:nth-child(n+4) { border-top: 1px solid var(--line); } .pr-resumo5 div:nth-child(5) { grid-column: span 2; } }
+  @media (max-width: 760px) { .pr-resumo.pr-resumo5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pr-resumo5 div:nth-child(2) { border-top: 0; border-left: 1px solid var(--line); } .pr-resumo5 div:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); } .pr-resumo5 div:nth-child(4) { border-left: 1px solid var(--line); } .pr-resumo5 div:nth-child(5) { grid-column: 1 / -1; border-left: 0; } }
   .pr-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); margin-bottom: 20px; }
   @media (min-width: 1100px) { .pr-grid { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); align-items: start; } .pr-form { position: sticky; top: 16px; } }
   .pr-form .two { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
@@ -1422,7 +1426,7 @@
             </div>
           </div>
         </div>
-        <div class="ledger pr-resumo" id="prResumo"></div>
+        <div class="ledger pr-resumo pr-resumo5" id="prResumo"></div>
         <section class="panel pr-porproduto">
           <h2>Por produto</h2>
           <div id="prPorProduto"></div>
@@ -5628,8 +5632,11 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     // resumo
     let leite = 0, pecas = 0, peso = 0;
     lista.forEach((l) => { leite += l.leite_litros || 0; pecas += l.pecas || 0; peso += l.peso_kg || 0; });
+    // Média de leite por dia: conta só os dias em que houve leite lançado (dias sem fabricação não puxam a média para baixo).
+    const diasLeite = new Set(lista.filter((l) => l.leite_litros > 0).map((l) => l.data_fabricacao)).size;
     $('prResumo').innerHTML = `
       <div><span>Leite processado</span><strong>${fmtNum(leite)} L</strong></div>
+      <div><span>Média de leite por dia</span><strong>${diasLeite ? fmtNum(leite / diasLeite, 0) + ' L' : '–'}</strong><small>${diasLeite ? `em ${diasLeite} ${diasLeite === 1 ? 'dia' : 'dias'} com fabricação` : 'sem leite lançado'}</small></div>
       <div><span>Peças de queijo</span><strong>${fmtNum(pecas, 0)}</strong></div>
       <div><span>Creme produzido</span><strong>${fmtNum(peso)} kg</strong></div>
       <div><span>Lançamentos</span><strong>${lista.length}</strong><small>${esc(rotuloPeriodo())}</small></div>`;
