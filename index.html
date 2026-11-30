@@ -315,6 +315,24 @@
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
   .filters input[type="search"] { flex: 1 1 220px; width: auto; }
   .filters select { width: auto; flex: 0 1 auto; max-width: 100%; }
+  .lv-organizar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .lv-organizar-rotulo { font-weight: 600; color: var(--muted); font-size: .92rem; }
+  .lv-organizar .seg-btn { padding: 8px 14px; }
+  .cat-grupo { border-bottom: 1px solid var(--line); }
+  .cat-grupo-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 8px; border: 0; border-radius: 0; background: var(--bg); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+  .cat-grupo-head .i { flex: 0 0 auto; transition: transform .15s; }
+  .cat-grupo-head[aria-expanded="true"] .i { transform: rotate(90deg); }
+  .cat-grupo-nome { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: 1.02rem; }
+  .cat-grupo-nome small { display: block; font-weight: 400; color: var(--muted); font-size: .85rem; }
+  .cat-grupo-valores { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 2px 14px; text-align: right; }
+  .cat-grupo-valores span { display: flex; flex-direction: column; font-weight: 700; white-space: nowrap; }
+  .cat-grupo-valores small { font-weight: 400; color: var(--muted); font-size: .78rem; }
+  .cat-grupo-valores .a-pagar { color: var(--danger); }
+  .cat-grupo .conta-card { padding-left: 10px; padding-right: 4px; }
+  .cat-grupo .conta-card:last-child { border-bottom: 0; }
+  .cat-totais { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; padding: 12px 8px; font-weight: 700; }
+  .cat-totais .muted-note { font-weight: 400; }
+  @media (max-width: 480px) { .cat-grupo-head { gap: 8px; padding: 12px 6px; } .cat-grupo-valores { gap: 10px; font-size: .92rem; } }
   .filter-summary { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: .92rem; }
 
   .contas-list { border-top: 1px solid var(--line); }
@@ -1097,6 +1115,8 @@
     .print-table th { text-align: left; font-weight: 600; padding: 6px 8px; border-bottom: 2px solid #000; color: #000; }
     .print-table th.num, .print-table td.num { text-align: right; }
     .print-table td { padding: 6px 8px; border-bottom: 1px solid #ccc; white-space: normal; }
+    .print-table tr.print-cat td { font-weight: 700; padding-top: 12px; border-bottom: 1px solid #000; }
+    .print-table tr.print-subtotal td { font-style: italic; border-bottom: 2px solid #999; }
     .print-table tfoot td { font-weight: 700; border-top: 2px solid #000; border-bottom: none; padding-top: 8px; }
   }
 
@@ -1355,6 +1375,13 @@
             <div class="filtros-acoes">
               <button type="button" class="link-btn" id="btnLimparFiltros">Limpar filtros</button>
               <button type="button" class="btn btn-small btn-primary" id="btnFecharFiltros">Pronto</button>
+            </div>
+          </div>
+          <div class="lv-organizar">
+            <span class="lv-organizar-rotulo" id="lvOrganizarRotulo">Organizar</span>
+            <div class="segmented" id="lvOrganizar" role="group" aria-labelledby="lvOrganizarRotulo">
+              <button type="button" class="seg-btn is-active" data-org="data" aria-pressed="true">Por data</button>
+              <button type="button" class="seg-btn" data-org="categoria" aria-pressed="false">Por categoria</button>
             </div>
           </div>
           <div class="filtros-ativos" id="filtrosAtivos" hidden></div>
@@ -2961,6 +2988,8 @@ let vencFilterMode = 'todos'; // 'todos' | 'hoje' | 'custom' (vencimento) | 'pag
 let vencFilterFrom = null;
 let vencFilterTo = null;
 const expandedSet = new Set();
+let organizarLivro = 'data'; // 'data' | 'categoria' (lembra neste aparelho: sn_livro_organizar)
+const gruposFechados = new Set(); // categorias recolhidas na lista organizada por categoria
 let firstSnapshot = false;
 let categoriasFirstSnapshot = false;
 let categoriasReconciled = false;
@@ -3300,6 +3329,22 @@ function ligarVisaoLivro() {
   mostrarVisaoLivro(v);
   document.getElementById('lvVisao').addEventListener('click', (e) => { const b = e.target.closest('[data-visao]'); if (b) mostrarVisaoLivro(b.dataset.visao); });
 }
+/* "Organizar": lista por data (padrão) ou agrupada por categoria, com subtotal de cada uma. */
+function mostrarOrganizarLivro(v) {
+  organizarLivro = v === 'categoria' ? 'categoria' : 'data';
+  document.querySelectorAll('#lvOrganizar [data-org]').forEach((b) => { const on = b.dataset.org === organizarLivro; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  try { localStorage.setItem('sn_livro_organizar', organizarLivro); } catch (e) { /* ok */ }
+}
+function ligarOrganizarLivro() {
+  let v = 'data';
+  try { v = localStorage.getItem('sn_livro_organizar') || v; } catch (e) { /* ok */ }
+  mostrarOrganizarLivro(v);
+  document.getElementById('lvOrganizar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-org]'); if (!b) return;
+    mostrarOrganizarLivro(b.dataset.org);
+    renderTableOnly();
+  });
+}
 function ligarGastosMensais() {
   els.gastosMesBars.addEventListener('change', (e) => {
     const cb = e.target.closest('[data-gm-cat]'); if (!cb) return;
@@ -3350,19 +3395,39 @@ function montarRelatorioImpressao(todayStr) {
       });
     });
   });
-  linhas.sort((a, b) => a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : 0);
+  const porCategoria = organizarLivro === 'categoria';
+  linhas.sort((a, b) => {
+    if (porCategoria) { const k = (a.categoria || '').localeCompare(b.categoria || '', 'pt-BR'); if (k) return k; }
+    return a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : 0;
+  });
   if (linhas.length === 0) {
     els.printReport.innerHTML = `<p class="empty-state-msg">Nenhuma parcela correspondente a este filtro.</p>`;
     return;
   }
-  const linhasHtml = linhas.map(l => `
+  const linhaHtml = (l) => `
     <tr>
       <td>${esc(l.nome)}${l.numero ? ` (Nº ${esc(l.numero)})` : ''}${esc(l.parcelaLabel)}</td>
       <td>${esc(l.categoria)}</td>
       <td>${fmtDate(l.vencimento)}</td>
       <td class="num">${fmtCur(l.valor)}</td>
     </tr>
-  `).join('');
+  `;
+  let linhasHtml;
+  if (porCategoria) {
+    // Organizado por categoria: título de cada categoria e o subtotal no fim dela.
+    linhasHtml = '';
+    let i = 0;
+    while (i < linhas.length) {
+      const cat = linhas[i].categoria;
+      let sub = 0, j = i;
+      let html = '';
+      while (j < linhas.length && linhas[j].categoria === cat) { html += linhaHtml(linhas[j]); sub += linhas[j].valor; j++; }
+      linhasHtml += `<tr class="print-cat"><td colspan="4">${esc(cat || 'Sem categoria')}</td></tr>${html}<tr class="print-subtotal"><td colspan="3">Subtotal ${esc(cat || 'Sem categoria')}</td><td class="num">${fmtCur(sub)}</td></tr>`;
+      i = j;
+    }
+  } else {
+    linhasHtml = linhas.map(linhaHtml).join('');
+  }
   els.printReport.innerHTML = `
     <table class="print-table">
       <thead><tr><th>Conta</th><th>Categoria</th><th>${vencFilterMode === 'pago' ? 'Pago em' : 'Vencimento'}</th><th class="num">${vencFilterMode === 'pago' ? 'Valor pago' : 'Valor'}</th></tr></thead>
@@ -3517,7 +3582,7 @@ function renderTable(todayStr) {
     els.contasBody.innerHTML = `<p class="empty-state-msg">Nenhum lançamento encontrado com esses filtros.</p>`;
     return;
   }
-  els.contasBody.innerHTML = decorated.map(({ c, s }) => {
+  const cardHTML = ({ c, s }) => {
     const matchVenc = vencAtivo && (c.parcelas || []).some(p => vencFilterMatches(p, win, todayStr, statusFiltro));
     const expanded = matchVenc || expandedSet.has(c.id);
     return `<article class="conta-card">
@@ -3548,7 +3613,41 @@ function renderTable(todayStr) {
       ${c.recorrenciaId ? `<p class="conta-autor">Gerada automaticamente pela conta recorrente</p>` : (c.criadoPor ? `<p class="conta-autor">Lançada por ${esc(nomeUsuario(c.criadoPor))}${c.createdAt ? ` em ${fmtDate(localISODate(new Date(c.createdAt)))}` : ''}</p>` : '')}
       ${expanded ? `<div class="conta-card-parcelas">${renderParcelasSub(c, todayStr)}</div>` : ''}
     </article>`;
-  }).join('');
+  };
+  if (organizarLivro !== 'categoria') {
+    els.contasBody.innerHTML = decorated.map(cardHTML).join('');
+    return;
+  }
+  // Por categoria: um grupo por categoria (ordem alfabética), com o subtotal do que aparece na lista.
+  // Com filtro de data, o subtotal soma só as parcelas desse filtro (como a faixa acima da lista).
+  const porPagamento = vencFilterMode === 'pago';
+  const grupos = new Map();
+  decorated.forEach((d) => {
+    const nome = d.c.categoria || 'Sem categoria';
+    if (!grupos.has(nome)) grupos.set(nome, { nome, itens: [], valor: 0, pago: 0, aPagar: 0 });
+    const g = grupos.get(nome);
+    g.itens.push(d);
+    (d.c.parcelas || []).forEach((p) => {
+      if (vencAtivo && !vencFilterMatches(p, win, todayStr, statusFiltro)) return;
+      g.valor += p.valor || 0; g.pago += p.valorPago || 0; g.aPagar += remaining(p);
+    });
+  });
+  const lista = Array.from(grupos.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const tot = lista.reduce((t, g) => ({ valor: t.valor + g.valor, pago: t.pago + g.pago, aPagar: t.aPagar + g.aPagar }), { valor: 0, pago: 0, aPagar: 0 });
+  const valoresHTML = (v) => porPagamento
+    ? `<span><small>Pago</small>${fmtCur(v.pago)}</span>`
+    : `<span><small>Total</small>${fmtCur(v.valor)}</span><span class="${v.aPagar > 0 ? 'a-pagar' : ''}"><small>A pagar</small>${v.aPagar > 0 ? fmtCur(v.aPagar) : '—'}</span>`;
+  els.contasBody.innerHTML = lista.map((g) => {
+    const aberto = !gruposFechados.has(g.nome);
+    return `<section class="cat-grupo">
+      <button type="button" class="cat-grupo-head" data-cat-grupo="${esc(g.nome)}" aria-expanded="${aberto}">
+        <svg class="i"><use href="#i-chev"/></svg>
+        <span class="cat-grupo-nome">${esc(g.nome)}<small>${g.itens.length} ${plural(g.itens.length, 'conta', 'contas')}</small></span>
+        <span class="cat-grupo-valores">${valoresHTML(g)}</span>
+      </button>
+      ${aberto ? g.itens.map(cardHTML).join('') : ''}
+    </section>`;
+  }).join('') + `<div class="cat-totais"><span>Total de ${lista.length} ${plural(lista.length, 'categoria', 'categorias')}</span><span class="cat-grupo-valores">${valoresHTML(tot)}</span></div>`;
 }
 
 /* ===================== Render geral ===================== */
@@ -4422,6 +4521,13 @@ async function deleteConta(id) {
 
 /* ===================== Ações da tabela ===================== */
 function onTableClick(e) {
+  const grupo = e.target.closest('[data-cat-grupo]');
+  if (grupo) {
+    const k = grupo.dataset.catGrupo;
+    if (gruposFechados.has(k)) gruposFechados.delete(k); else gruposFechados.add(k);
+    renderTableOnly();
+    return;
+  }
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const action = btn.dataset.action;
@@ -4597,6 +4703,7 @@ async function init(ctx) {
   els.btnGerenciarCategorias.addEventListener('click', openCategoriasModal);
   ligarGastosMensais();
   ligarVisaoLivro();
+  ligarOrganizarLivro();
   els.gastosMesSelect.addEventListener('change', () => {
     gastosMesSelecionado = els.gastosMesSelect.value;
     renderGastosMensais();
