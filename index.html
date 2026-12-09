@@ -1189,6 +1189,61 @@
     .dr-dia { min-height: 54px; font-size: .72rem; }
     .dr-nav .btn { padding: 6px 9px; }
   }
+  /* ---------- Escala de folgas ---------- */
+  .ec-topo { flex-wrap: wrap; align-items: center; }
+  .ec-aviso { margin: 10px 0 4px; border-radius: 8px; padding: 10px 14px; background: var(--warn-soft); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+  .ec-aviso b { color: var(--warn); }
+  .ec-aviso.ok { background: var(--ok-soft); }
+  .ec-aviso.ok b { color: var(--ok); }
+  .ec-aviso ul { margin: 4px 0 0; padding-left: 18px; }
+  .ec-contagem, .ec-linha { display: grid; grid-template-columns: 120px repeat(7, minmax(0, 1fr)); gap: 6px; align-items: center; }
+  .ec-contagem { margin-top: 14px; align-items: stretch; }
+  .ec-contagem .ec-rot { font-size: .85rem; color: var(--muted); align-self: center; }
+  .ec-cdia { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 2px; text-align: center; cursor: pointer; line-height: 1.15; color: var(--ink); }
+  .ec-cdia:disabled { cursor: default; }
+  .ec-cdia .d { display: block; font-weight: 700; font-size: .85rem; }
+  .ec-cdia .dt { display: block; font-size: .75rem; color: var(--muted); }
+  .ec-cdia .n { display: block; font-family: Merriweather, Georgia, serif; font-size: 1.35rem; font-weight: 900; margin-top: 4px; }
+  .ec-cdia .m { display: block; font-size: .72rem; color: var(--muted); min-height: 1em; }
+  .ec-cdia.hoje, .ec-dia.hoje { box-shadow: inset 0 0 0 2px var(--ouro); }
+  .ec-cdia.falta { background: var(--danger-soft); border-color: var(--danger); }
+  .ec-cdia.falta .n, .ec-cdia.falta .m { color: var(--danger); font-weight: 700; }
+  .ec-cdia.fechado, .ec-dia:disabled, .ec-l-fech { background: repeating-linear-gradient(135deg, var(--bg) 0 6px, var(--line) 6px 8px); }
+  .ec-cdia.fechado .n { font-size: .8rem; font-family: inherit; font-weight: 700; margin-top: 8px; }
+  .ec-grade { display: grid; margin-top: 8px; }
+  .ec-linha { padding: 8px 0; border-top: 1px solid var(--line); }
+  .ec-nome b { display: block; line-height: 1.2; overflow-wrap: anywhere; }
+  .ec-nome small { font-size: .8rem; color: var(--muted); }
+  .ec-nome small.erro { color: var(--danger); font-weight: 700; }
+  .ec-dia { min-height: 46px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); cursor: pointer; font-weight: 700; font-size: .8rem; padding: 2px; background: var(--ok-soft); color: var(--ok); }
+  .ec-dia.folga { background: var(--warn-soft); color: var(--warn); border-color: var(--ouro); }
+  .ec-dia.fixa { background: var(--warn-soft); color: var(--warn); border-style: dashed; border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+  .ec-dia:disabled { cursor: default; color: var(--muted); border-color: var(--line); }
+  .ec-dia.salvando { opacity: .55; }
+  .ec-legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .88rem; color: var(--muted); margin: 12px 0 6px; }
+  .ec-legenda i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--line); }
+  .ec-l-trab { background: var(--ok-soft); }
+  .ec-l-folga { background: var(--warn-soft); border-color: var(--ouro) !important; }
+  .ec-l-fixa { background: var(--warn-soft); border-style: dashed !important; }
+  .ec-rodape { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .ec-mins { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .ec-mins label { text-align: center; font-weight: 600; color: var(--ink); }
+  .ec-mins input[type="number"] { text-align: center; padding: 8px 2px; }
+  .ec-mins input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; margin: 4px auto 0; accent-color: var(--vermelho); }
+  .ec-grupo { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; }
+  .ec-gmem { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 10px; }
+  .ec-sub { font-family: Merriweather, Georgia, serif; font-size: 1rem; margin: 6px 0 0; color: var(--ink); }
+  .ec-texto { min-height: 220px; font-family: inherit; }
+  .ec-escala-form .form-label, #modalBody .form-label { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
+  @media (max-width: 640px) {
+    .ec-contagem, .ec-linha { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .ec-contagem .ec-rot { grid-column: 1 / -1; }
+    .ec-nome { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .ec-nome b { display: inline; }
+    .ec-dia { min-height: 44px; font-size: .7rem; }
+    .ec-cdia .n { font-size: 1.15rem; }
+    .ec-cdia .m { font-size: .66rem; }
+  }
 </style>
 </head>
 <body>
@@ -1200,6 +1255,7 @@
   <symbol id="i-estoque" viewBox="0 0 24 24"><rect x="3" y="12" width="8" height="8" rx="1"/><rect x="13" y="12" width="8" height="8" rx="1"/><rect x="8" y="3.5" width="8" height="8" rx="1"/></symbol>
   <symbol id="i-vendas" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.3 6.3a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.6"/></symbol>
   <symbol id="i-frio" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 10v7"/><circle cx="12" cy="17.8" r="1.4"/></symbol>
+  <symbol id="i-escala" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/><circle cx="9" cy="15" r="1.6"/><path d="M13 15h4"/></symbol>
   <symbol id="i-diarias" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-sair" viewBox="0 0 24 24"><path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h9"/></symbol>
@@ -1235,10 +1291,11 @@
     <nav aria-label="Áreas da empresa">
       <ul>
         <li><a href="#inicio"><svg class="i"><use href="#i-home"/></svg>Início</a></li>
-        <li class="grupo" data-modulo="producao queijos estoque resfriadores">Fábrica</li>
+        <li class="grupo" data-modulo="producao queijos estoque resfriadores escala">Fábrica</li>
         <li data-modulo="producao queijos"><a href="#producao"><svg class="i"><use href="#i-producao"/></svg>Produção</a></li>
         <li data-modulo="estoque"><a href="#estoque"><svg class="i"><use href="#i-estoque"/></svg>Insumos</a></li>
         <li data-modulo="resfriadores"><a href="#resfriadores"><svg class="i"><use href="#i-frio"/></svg>Resfriadores</a></li>
+        <li data-modulo="escala"><a href="#escala"><svg class="i"><use href="#i-escala"/></svg>Escala</a></li>
         <li class="grupo" data-modulo="vendas livro diarias">Financeiro</li>
         <li data-modulo="vendas"><a href="#vendas"><svg class="i"><use href="#i-vendas"/></svg>Vendas</a></li>
         <li data-modulo="livro"><a href="#livro"><svg class="i"><use href="#i-livro"/></svg>Livro de contas</a></li>
@@ -1283,6 +1340,7 @@
             <li id="attQueijos" hidden></li>
             <li id="attVendas" hidden></li>
             <li id="attResf" hidden></li>
+            <li id="attEscala" hidden></li>
             <li id="attProducao" hidden></li>
           </ul>
         </div>
@@ -1294,6 +1352,7 @@
             <li data-modulo="queijos"><a href="#producao/estoque"><span class="ico"><svg class="i"><use href="#i-queijo"/></svg></span><span><b>Em processo e estoque</b><span class="muted">Peças embaladas no estoque</span></span><span class="fig" id="homeQueijosFig">…<small>&nbsp;</small></span></a></li>
             <li data-modulo="estoque"><a href="#estoque"><span class="ico"><svg class="i"><use href="#i-estoque"/></svg></span><span><b>Insumos</b><span class="muted">Insumos para comprar</span></span><span class="fig" id="homeEstoqueFig">…<small>&nbsp;</small></span></a></li>
             <li data-modulo="resfriadores"><a href="#resfriadores"><span class="ico"><svg class="i"><use href="#i-frio"/></svg></span><span><b>Resfriadores</b><span class="muted">Nos produtores e no pátio</span></span><span class="fig" id="homeResfFig">…<small>&nbsp;</small></span></a></li>
+            <li data-modulo="escala"><a href="#escala"><span class="ico"><svg class="i"><use href="#i-escala"/></svg></span><span><b>Escala</b><span class="muted" id="homeEscalaRot">Folgas hoje</span></span><span class="fig" id="homeEscalaFig">…<small>&nbsp;</small></span></a></li>
             <li data-modulo="vendas"><a href="#vendas"><span class="ico"><svg class="i"><use href="#i-vendas"/></svg></span><span><b>Vendas</b><span class="muted">Vendido neste mês</span></span><span class="fig" id="homeVendasFig">…<small>&nbsp;</small></span></a></li>
             <li data-modulo="livro"><a href="#livro"><span class="ico"><svg class="i"><use href="#i-livro"/></svg></span><span><b>Livro de contas</b><span class="muted">A vencer nos próximos 7 dias</span></span><span class="fig" id="homeLivroFig">…<small>&nbsp;</small></span></a></li>
             <li data-modulo="diarias"><a href="#diarias"><span class="ico"><svg class="i"><use href="#i-diarias"/></svg></span><span><b>Diárias</b><span class="muted" id="homeDiariasRot">Dias ainda não pagos</span></span><span class="fig" id="homeDiariasFig">…<small>&nbsp;</small></span></a></li>
@@ -1662,6 +1721,38 @@
       </div>
     </section>
 
+    <!-- ================= ESCALA DE FOLGAS ================= -->
+    <section data-tab="escala" aria-labelledby="t-escala" id="escalaRoot">
+      <div class="page-head">
+        <div><h1 id="t-escala">Escala de folgas</h1><p>Quem trabalha e quem folga em cada dia da semana, com rodízio automático e o mínimo de pessoas por dia.</p></div>
+        <div class="actions"><button type="button" class="btn" id="ecBtnFunc">Funcionários</button><button type="button" class="btn" id="ecBtnRegras">Regras</button></div>
+      </div>
+      <p class="test-note" id="ecNota" hidden></p>
+      <section class="panel" aria-labelledby="h-ec-semana">
+        <div class="panel-head-row ec-topo">
+          <h2 id="h-ec-semana">Semana</h2>
+          <div class="dr-nav" role="group" aria-label="Escolher a semana">
+            <button type="button" class="btn btn-small" id="ecSemAnt" aria-label="Semana anterior">‹ Anterior</button>
+            <button type="button" class="btn btn-small" id="ecSemHoje">Esta semana</button>
+            <button type="button" class="btn btn-small" id="ecSemProx" aria-label="Próxima semana">Próxima ›</button>
+          </div>
+        </div>
+        <p class="dr-semana-titulo" id="ecTitulo"></p>
+        <div id="ecAviso"></div>
+        <div class="ec-contagem" id="ecContagem" aria-label="Pessoas trabalhando em cada dia"></div>
+        <div class="ec-grade" id="ecGrade"><p class="empty-state-msg">Carregando…</p></div>
+        <div class="ec-legenda">
+          <span><i class="ec-l-trab"></i>Trabalha</span><span><i class="ec-l-folga"></i>Folga</span><span><i class="ec-l-fixa"></i>Folga fixa</span><span><i class="ec-l-fech"></i>Fábrica fechada</span>
+        </div>
+        <p class="muted-note" id="ecDica">Toque no dia de um funcionário para trocar entre trabalha e folga. Toque no número de cima para marcar o dia como feriado (fábrica fechada).</p>
+        <div class="ec-rodape" id="ecRodape">
+          <button type="button" class="btn btn-primary" id="ecMontar" hidden>Montar automaticamente</button>
+          <button type="button" class="btn" id="ecCopiar">Copiar para o WhatsApp</button>
+          <button type="button" class="btn" id="ecLimpar" hidden>Limpar semana</button>
+        </div>
+      </section>
+    </section>
+
     <!-- ================= DIÁRIAS DE PRESTADORES ================= -->
     <section data-tab="diarias" aria-labelledby="t-diarias" id="diariasRoot">
       <div class="page-head">
@@ -1746,10 +1837,11 @@
     { id: "vendas", nome: "Vendas" },
     { id: "estoque", nome: "Insumos" },
     { id: "resfriadores", nome: "Resfriadores" },
-    { id: "diarias", nome: "Diárias" }
+    { id: "diarias", nome: "Diárias" },
+    { id: "escala", nome: "Escala de folgas" }
   ];
   const TABS = { inicio: "Início", livro: "Livro de contas", producao: "Produção",
-    vendas: "Vendas", estoque: "Insumos", resfriadores: "Resfriadores", diarias: "Diárias", usuarios: "Usuários" };
+    vendas: "Vendas", estoque: "Insumos", resfriadores: "Resfriadores", escala: "Escala", diarias: "Diárias", usuarios: "Usuários" };
 
   const SN = window.SN = {
     sb: null, usuario: null, perfil: null, permissoes: {},
@@ -2018,6 +2110,17 @@
       att.hidden = false;
     } else { att.hidden = true; }
   });
+  document.addEventListener("escala:resumo", (e) => {
+    const r = e.detail; if (!r || !r.carregado) return;
+    $("homeEscalaRot").textContent = r.fechadoHoje ? "Hoje a fábrica está fechada" : "Folgas hoje";
+    $("homeEscalaFig").innerHTML = r.fechadoHoje ? "–<small>" + esc(r.motivoHoje || "feriado") + "</small>"
+      : n1(r.folgasHoje.length, 0) + "<small>" + (r.folgasHoje.length ? esc(r.folgasHoje.join(", ")) : "ninguém folga") + " · " + n1(r.trabalhandoHoje, 0) + " trabalhando</small>";
+    const att = $("attEscala");
+    if (r.avisoTitulo) {
+      att.innerHTML = '<span class="dot"></span><span><strong>' + esc(r.avisoTitulo) + '</strong><span class="muted">' + esc(r.avisoTexto || "") + '</span></span><a href="#escala">Ver</a>';
+      att.hidden = false;
+    } else { att.hidden = true; }
+  });
   document.addEventListener("diarias:resumo", (e) => {
     const r = e.detail; if (!r || !r.carregado) return;
     // Valores só para administradores; os demais veem os dias marcados na semana.
@@ -2179,6 +2282,7 @@
     if (SN.pode("vendas", "ver") && window.SN_Vendas) window.SN_Vendas.iniciar({ sb: SN.sb, podeEditar: SN.pode("vendas", "editar") });
     if (SN.pode("queijos", "ver") && window.SN_Queijos) window.SN_Queijos.iniciar({ sb: SN.sb, podeEditar: SN.pode("queijos", "editar"), nomeUsuario: perfil.nome });
     if (SN.pode("estoque", "ver") && window.SN_Estoque) window.SN_Estoque.iniciar({ sb: SN.sb, podeEditar: SN.pode("estoque", "editar"), nomeUsuario: perfil.nome });
+    if (SN.pode("escala", "ver") && window.SN_Escala) window.SN_Escala.iniciar({ sb: SN.sb, podeEditar: SN.pode("escala", "editar") });
     if (SN.pode("diarias", "ver") && window.SN_Diarias) window.SN_Diarias.iniciar({ sb: SN.sb, podeEditar: SN.pode("diarias", "editar"), verValores: !!perfil.admin });
     if (perfil.admin) Usuarios.carregar();
   }
@@ -9627,6 +9731,441 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   }
   let iniciado = false;
   window.SN_Diarias = { iniciar(ctx) { if (iniciado) return; iniciado = true; iniciar(ctx); } };
+})();
+</script>
+<script>
+/* =====================================================
+   ESCALA DE FOLGAS (09/12/2026, pedido do Iago): quem trabalha e quem folga em cada dia,
+   com rodízio automático. Tabelas escala_funcionarios, escala_regras (id = 1), escala_semanas,
+   escala_dias (folga true/false; linhas nunca são apagadas) e escala_fechados.
+   A semana inteira é gravada de uma vez por escala_salvar_semana (tudo ou nada).
+   ===================================================== */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  const DIAS_L = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+  const REGRAS_PADRAO = { folgas_semana: 2, folga_fixa: 5, minimo: [0, 0, 0, 0, 7, 0, 0], evitar: [false, false, false, false, true, false, false], grupos: [] };
+  let sb = null, podeEditar = false, carregado = false, carregadoDesde = null;
+  let funcionarios = [], regras = { ...REGRAS_PADRAO }, semanas = {}, folgas = {}, fechados = {};
+  // folgas: { 'AAAA-MM-DD': Set(ids) } só das semanas montadas; fechados: { data: motivo }
+
+  /* ---------- Datas ---------- */
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const hojeISO = () => iso(new Date());
+  const paraData = (s) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d); };
+  const addDias = (s, n) => { const d = paraData(s); d.setDate(d.getDate() + n); return iso(d); };
+  const segunda = (s) => { const d = paraData(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+  const br = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
+  const datasDa = (seg) => Array.from({ length: 7 }, (_, i) => addDias(seg, i));
+  const idxDia = (s) => (paraData(s).getDay() + 6) % 7;
+  const numSemana = (seg) => Math.round((paraData(seg) - new Date(2026, 0, 5)) / 6048e5);
+
+  /* ---------- Utilidades ---------- */
+  function toast(m) { if (window.SN && SN.ui) SN.ui.toast(m); }
+  function erroMsg(error) {
+    if (error && error.code === 'P0001' && error.message) return error.message;
+    if (error && error.code === '23505') return 'Já existe um funcionário com esse nome.';
+    if (window.SN && SN.falhaDeRede && SN.falhaDeRede(error)) return 'Sem internet. A escala precisa de internet para ser gravada; tente de novo quando a conexão voltar.';
+    return 'Não foi possível gravar. Verifique a conexão e tente de novo.';
+  }
+  const ordemNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
+  const ativos = () => funcionarios.filter((f) => f.ativo);
+  const nomeDe = (id) => (funcionarios.find((f) => f.id === id) || { nome: '?' }).nome;
+  const juntar = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l.join('');
+  const montada = (seg) => semanas[seg] === true;
+  const fechado = (data) => Object.prototype.hasOwnProperty.call(fechados, data);
+  // Folgas de um dia: semana montada = o que está gravado; não montada = só a folga fixa.
+  function folgasDia(data) {
+    if (fechado(data)) return [];
+    if (montada(segunda(data))) return [...(folgas[data] || [])];
+    return idxDia(data) === regras.folga_fixa ? ativos().map((f) => f.id) : [];
+  }
+  const ehFolga = (id, data) => folgasDia(data).includes(id);
+  function gruposAtivos() {
+    const ids = new Set(ativos().map((f) => f.id));
+    return (regras.grupos || []).map((g) => { const m = (g.membros || []).filter((id) => ids.has(id)); return { membros: m, minimo: Math.min(Number(g.minimo) || 0, m.length) }; })
+      .filter((g) => g.membros.length > 1 && g.minimo > 0);
+  }
+
+  /* ---------- Dados ---------- */
+  let versao = 0; // muda a cada alteração feita na tela; leitura que voltar depois disso é descartada
+  async function carregar(desde) {
+    desde = desde || carregadoDesde || addDias(segunda(hojeISO()), -7 * 9);
+    const v = versao;
+    const [f, r, s, d, x] = await Promise.all([
+      sb.from('escala_funcionarios').select('*'),
+      sb.from('escala_regras').select('*').eq('id', 1).maybeSingle(),
+      sb.from('escala_semanas').select('segunda,montada').gte('segunda', desde),
+      sb.from('escala_dias').select('data,funcionario_id').eq('folga', true).gte('data', desde),
+      sb.from('escala_fechados').select('data,motivo').eq('fechado', true).gte('data', desde)
+    ]);
+    for (const q of [f, r, s, d, x]) if (q.error) throw q.error;
+    if (v !== versao || enviando || pendentes.size) { atualizar(desde); return; } // a tela mudou enquanto lia: lê de novo depois de gravar
+    funcionarios = (f.data || []).sort(ordemNome);
+    regras = r.data ? { folgas_semana: r.data.folgas_semana, folga_fixa: r.data.folga_fixa, minimo: r.data.minimo, evitar: r.data.evitar, grupos: r.data.grupos || [] } : { ...REGRAS_PADRAO };
+    semanas = {}; (s.data || []).forEach((w) => { semanas[w.segunda] = !!w.montada; });
+    folgas = {}; (d.data || []).forEach((w) => { (folgas[w.data] = folgas[w.data] || new Set()).add(w.funcionario_id); });
+    fechados = {}; (x.data || []).forEach((w) => { fechados[w.data] = w.motivo || ''; });
+    carregadoDesde = desde; carregado = true;
+    render();
+  }
+  let timer = null, desdePedido = null;
+  function atualizar(desde) {
+    if (typeof desde === 'string' && (!desdePedido || desde < desdePedido)) desdePedido = desde;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (enviando || pendentes.size) { atualizar(); return; } // espera terminar o que está gravando
+      const d = desdePedido; desdePedido = null;
+      carregar(d).catch((e) => { console.error(e); toast('Sem conexão com o servidor. Verifique a internet.'); });
+    }, 300);
+  }
+
+  /* ---------- Gravar a semana (junta toques seguidos numa gravação só) ---------- */
+  const pendentes = new Set(); let enviando = false, tEnvio = null;
+  function materializar(seg) {
+    if (montada(seg)) return;
+    datasDa(seg).forEach((d) => { folgas[d] = new Set(folgasDia(d)); });
+    semanas[seg] = true;
+  }
+  function agendar(seg) { versao++; pendentes.add(seg); clearTimeout(tEnvio); tEnvio = setTimeout(enviar, 450); }
+  async function enviar() {
+    if (enviando) return;
+    enviando = true;
+    let falhou = false;
+    while (pendentes.size) {
+      const seg = [...pendentes][0]; pendentes.delete(seg);
+      const lista = [];
+      datasDa(seg).forEach((d) => folgasDia(d).forEach((f) => lista.push({ f, d })));
+      const { error } = await sb.rpc('escala_salvar_semana', { p_segunda: seg, p_folgas: montada(seg) ? lista : [], p_montada: montada(seg) });
+      if (error) { console.error(error); toast(erroMsg(error)); falhou = true; pendentes.clear(); }
+    }
+    enviando = false;
+    if (falhou) carregar().catch(console.error); else atualizar();
+  }
+
+  /* ---------- Montar automaticamente ---------- */
+  function montar(seg) {
+    const datas = datasDa(seg), fs = ativos(), n = fs.length, R = regras;
+    const abertos = [0, 1, 2, 3, 4, 5, 6].filter((i) => !fechado(datas[i]));
+    const fixa = R.folga_fixa, fixaAberta = fixa >= 0 && abertos.includes(fixa);
+    const extra = Math.max(0, R.folgas_semana - (fixaAberta ? 1 : 0));
+    const cand = abertos.filter((i) => i !== fixa);
+    const cap = [0, 1, 2, 3, 4, 5, 6].map((i) => Math.max(0, n - (Number(R.minimo[i]) || 0))), usado = [0, 0, 0, 0, 0, 0, 0];
+    // Quantas vezes cada um folgou em cada dia nas 8 semanas anteriores (para o rodízio variar).
+    const hist = {}; fs.forEach((f) => { hist[f.id] = [0, 0, 0, 0, 0, 0, 0]; });
+    for (let w = 1; w <= 8; w++) {
+      const s2 = addDias(seg, -7 * w); if (!montada(s2)) continue;
+      datasDa(s2).forEach((d, i) => { if (i !== fixa) (folgas[d] || new Set()).forEach((id) => { if (hist[id]) hist[id][i]++; }); });
+    }
+    const wk = numSemana(seg), rot = n ? ((wk % n) + n) % n : 0;
+    const grupos = gruposAtivos(), noGrupo = (id) => grupos.some((g) => g.membros.includes(id));
+    const girado = fs.slice(rot).concat(fs.slice(0, rot));
+    const ordem = girado.filter((f) => noGrupo(f.id)).concat(girado.filter((f) => !noGrupo(f.id))); // grupos escolhem primeiro
+    const res = {}; fs.forEach((f) => { res[f.id] = []; });
+    const offG = grupos.map(() => [0, 0, 0, 0, 0, 0, 0]), evitar = R.evitar || [];
+    let faltou = 0;
+    for (let r = 0; r < extra; r++) {
+      ordem.forEach((f, idx) => {
+        let melhor = -1, nota = 1e9;
+        cand.forEach((i) => {
+          if (res[f.id].includes(i) || usado[i] >= cap[i]) return;
+          if (grupos.some((g, gi) => g.membros.includes(f.id) && offG[gi][i] + 1 > g.membros.length - g.minimo)) return;
+          const s = (evitar[i] ? 100 : 0) + usado[i] / Math.max(cap[i], 1) * 2 + hist[f.id][i] * 0.6 + ((idx + i * 3 + wk) % 7) * 0.01;
+          if (s < nota) { nota = s; melhor = i; }
+        });
+        if (melhor < 0) faltou++;
+        else { res[f.id].push(melhor); usado[melhor]++; grupos.forEach((g, gi) => { if (g.membros.includes(f.id)) offG[gi][melhor]++; }); }
+      });
+    }
+    datas.forEach((d, i) => { folgas[d] = new Set(fechado(d) ? [] : fs.filter((f) => (i === fixa && fixaAberta) || res[f.id].includes(i)).map((f) => f.id)); });
+    semanas[seg] = true;
+    return faltou;
+  }
+
+  /* ---------- Conferência ---------- */
+  function problemas(seg) {
+    const datas = datasDa(seg), fs = ativos(), R = regras, l = [];
+    datas.forEach((d, i) => {
+      if (fechado(d)) return;
+      const t = fs.filter((f) => !ehFolga(f.id, d)).length, min = Number(R.minimo[i]) || 0;
+      if (min && t < min) l.push(DIAS_L[i] + ' ' + br(d) + ': ' + t + ' trabalhando, o mínimo é ' + min);
+      if (i === R.folga_fixa) return;
+      gruposAtivos().forEach((g) => {
+        const tg = g.membros.filter((id) => !ehFolga(id, d)).length;
+        if (tg < g.minimo) l.push(DIAS_L[i] + ' ' + br(d) + ': só ' + tg + ' de ' + juntar(g.membros.map(nomeDe)) + ' trabalhando, o mínimo é ' + g.minimo);
+      });
+    });
+    fs.forEach((f) => {
+      const q = datas.filter((d) => ehFolga(f.id, d)).length;
+      if (q !== R.folgas_semana) l.push(f.nome + ': ' + q + (q === 1 ? ' folga' : ' folgas') + ', a regra é ' + R.folgas_semana);
+    });
+    return l;
+  }
+
+  /* ---------- Tela ---------- */
+  let semanaIni = segunda(hojeISO());
+  function render() {
+    if (!carregado) return;
+    renderSemana();
+    resumoInicio();
+  }
+  function renderSemana() {
+    const seg = semanaIni, datas = datasDa(seg), fs = ativos(), R = regras, h = hojeISO(), fim = datas[6];
+    const rel = seg === segunda(h) ? ' (esta semana)' : seg === addDias(segunda(h), 7) ? ' (próxima semana)' : '';
+    $('ecTitulo').textContent = 'Semana de ' + br(seg) + ' a ' + br(fim) + '/' + fim.slice(0, 4) + rel;
+    if (!montada(seg)) {
+      $('ecAviso').innerHTML = '<div class="ec-aviso"><span><b>Escala ainda não montada.</b> Só a folga fixa está marcada.</span>' +
+        (podeEditar ? '<button type="button" class="btn btn-primary btn-small" data-acao="montar">Montar automaticamente</button>' : '') + '</div>';
+    } else {
+      const p = problemas(seg);
+      $('ecAviso').innerHTML = p.length ? '<div class="ec-aviso"><div><b>Confira:</b><ul>' + p.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>'
+        : '<div class="ec-aviso ok"><span><b>Tudo certo:</b> todos com ' + R.folgas_semana + ' folgas e as regras atendidas.</span></div>';
+    }
+    $('ecContagem').innerHTML = '<span class="ec-rot">Trabalhando</span>' + datas.map((d, i) => {
+      const hoje = d === h ? ' hoje' : '', dis = podeEditar ? '' : ' disabled';
+      if (fechado(d)) return '<button type="button" class="ec-cdia fechado' + hoje + '" data-dia="' + d + '"' + dis + ' aria-label="' + DIAS_L[i] + ' ' + br(d) + ', fábrica fechada"><span class="d">' + DIAS[i] + '</span><span class="dt">' + br(d) + '</span><span class="n">Fechada</span><span class="m">' + esc(fechados[d]) + '</span></button>';
+      const t = fs.filter((f) => !ehFolga(f.id, d)).length, min = Number(R.minimo[i]) || 0;
+      const m = [min ? 'mín. ' + min : '', (R.evitar || [])[i] && i !== R.folga_fixa ? 'evitar folga' : ''].filter(Boolean).join(' · ');
+      return '<button type="button" class="ec-cdia' + hoje + (min && t < min ? ' falta' : '') + '" data-dia="' + d + '"' + dis + ' aria-label="' + DIAS_L[i] + ' ' + br(d) + ': ' + t + ' trabalhando' + (min ? ', mínimo ' + min : '') + '"><span class="d">' + DIAS[i] + '</span><span class="dt">' + br(d) + '</span><span class="n">' + t + '</span><span class="m">' + m + '</span></button>';
+    }).join('');
+    $('ecGrade').innerHTML = fs.length ? fs.map((f) => {
+      const q = datas.filter((d) => ehFolga(f.id, d)).length, ok = q === R.folgas_semana;
+      return '<div class="ec-linha" data-f="' + esc(f.id) + '"><div class="ec-nome"><b>' + esc(f.nome) + '</b><small class="' + (ok ? '' : 'erro') + '">' + q + (q === 1 ? ' folga' : ' folgas') + '</small></div>' + datas.map((d, i) => {
+        const hoje = d === h ? ' hoje' : '';
+        if (fechado(d)) return '<button type="button" class="ec-dia' + hoje + '" disabled aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ': fábrica fechada">–</button>';
+        const fol = ehFolga(f.id, d), cls = fol ? (i === R.folga_fixa ? ' fixa' : ' folga') : '';
+        return '<button type="button" class="ec-dia' + cls + hoje + '" data-d="' + d + '" aria-pressed="' + fol + '" aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ' ' + br(d) + ': ' + (fol ? 'folga' : 'trabalha') + '">' + (fol ? 'Folga' : 'Trab.') + '</button>';
+      }).join('') + '</div>';
+    }).join('') : '<p class="empty-state-msg">Nenhum funcionário em uso.' + (podeEditar ? ' Cadastre em "Funcionários".' : '') + '</p>';
+  }
+  function resumoInicio() {
+    const h = hojeISO(), seg = segunda(h), fs = ativos();
+    const fol = folgasDia(h).map(nomeDe).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    let avisoTitulo = '', avisoTexto = '';
+    if (!montada(seg)) { avisoTitulo = 'Escala desta semana não montada'; avisoTexto = 'Monte a escala para avisar os funcionários.'; }
+    else {
+      const p = problemas(seg);
+      if (p.length) { avisoTitulo = 'Escala desta semana precisa de conferência'; avisoTexto = p[0] + (p.length > 1 ? ' (e mais ' + (p.length - 1) + ')' : '') + '.'; }
+      else if ([4, 5, 6, 0].includes(new Date().getDay()) && !montada(addDias(seg, 7))) { avisoTitulo = 'Escala da próxima semana não montada'; avisoTexto = 'Monte a escala para avisar os funcionários.'; }
+    }
+    document.dispatchEvent(new CustomEvent('escala:resumo', { detail: {
+      carregado: true, fechadoHoje: fechado(h), motivoHoje: fechados[h] || '', folgasHoje: fol, trabalhandoHoje: fechado(h) ? 0 : fs.length - fol.length, avisoTitulo, avisoTexto
+    } }));
+  }
+
+  /* ---------- Ações ---------- */
+  function soConsulta() { toast('Você tem acesso a esta aba só para consulta.'); }
+  function acaoMontar() {
+    if (!podeEditar) { soConsulta(); return; }
+    const seg = semanaIni;
+    const vai = () => {
+      SN.ui.closeModal();
+      const f = montar(seg); render(); agendar(seg);
+      toast(f ? 'Escala montada, mas ' + f + (f === 1 ? ' folga não coube' : ' folgas não couberam') + ' nas regras. Confira o aviso.' : 'Escala da semana montada.');
+    };
+    if (montada(seg)) SN.ui.confirmar({ titulo: 'Montar de novo?', mensagem: 'A escala desta semana será refeita e as trocas feitas à mão serão perdidas.', botao: 'Montar de novo', acao: vai });
+    else vai();
+  }
+  function tocar(fid, data) {
+    if (!podeEditar) { soConsulta(); return; }
+    const seg = segunda(data);
+    materializar(seg);
+    const s = folgas[data] = folgas[data] || new Set();
+    if (s.has(fid)) s.delete(fid); else s.add(fid);
+    render(); agendar(seg);
+    const nb = document.querySelector('#ecGrade [data-f="' + CSS.escape(fid) + '"] [data-d="' + data + '"]'); if (nb) nb.focus();
+  }
+  function limpar() {
+    if (!podeEditar) { soConsulta(); return; }
+    const seg = semanaIni;
+    if (!montada(seg)) { toast('Esta semana ainda não tem escala.'); return; }
+    SN.ui.confirmar({ titulo: 'Limpar a semana?', mensagem: 'As folgas desta semana serão apagadas. Fica só a folga fixa.', botao: 'Limpar', perigo: true, acao: () => {
+      SN.ui.closeModal();
+      datasDa(seg).forEach((d) => { folgas[d] = new Set(); }); semanas[seg] = false;
+      render(); agendar(seg); toast('Semana limpa.');
+    } });
+  }
+  function dia(data) {
+    if (!podeEditar) return;
+    const i = idxDia(data), f = fechado(data);
+    SN.ui.openModal(DIAS_L[i] + ', ' + br(data) + '/' + data.slice(0, 4), `<form class="form" data-f>
+      <label class="check"><input type="checkbox" name="fech" ${f ? 'checked' : ''}> Fábrica fechada neste dia (feriado)</label>
+      <label>Motivo<input type="text" name="motivo" maxlength="60" placeholder="Ex.: Natal" value="${esc(f ? fechados[data] : '')}" autocomplete="off"></label>
+      <p class="form-hint">No dia fechado ninguém trabalha e ele não conta como folga. Depois de mudar, use "Montar automaticamente" para refazer o rodízio da semana.</p>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form>`, (root) => {
+      const fm = root.querySelector('[data-f]');
+      root.querySelector('[data-voltar]').addEventListener('click', SN.ui.closeModal);
+      fm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = fm.querySelector('button[type="submit"]'); btn.disabled = true;
+        const fechar = fm.fech.checked, motivo = fm.motivo.value.trim();
+        const { error } = await sb.from('escala_fechados').upsert({ data, fechado: fechar, motivo }, { onConflict: 'data' });
+        if (error) { console.error(error); toast(erroMsg(error)); btn.disabled = false; return; }
+        const seg = segunda(data);
+        versao++;
+        if (fechar) fechados[data] = motivo; else delete fechados[data];
+        if (montada(seg)) {
+          folgas[data] = new Set(fechar ? [] : (i === regras.folga_fixa ? ativos().map((x) => x.id) : []));
+          agendar(seg);
+        }
+        SN.ui.closeModal(); render(); toast('Dia atualizado.');
+      });
+    });
+  }
+  function copiar() {
+    const seg = semanaIni, fs = ativos(), datas = datasDa(seg);
+    const linhas = ['*Escala de folgas – semana de ' + br(seg) + ' a ' + br(datas[6]) + '*', ''];
+    if (!montada(seg)) linhas.push('(escala ainda não montada: só a folga fixa)', '');
+    datas.forEach((d, i) => {
+      const nome = DIAS_L[i] + ' ' + br(d);
+      if (fechado(d)) { linhas.push('*' + nome + ':* fábrica fechada' + (fechados[d] ? ' (' + fechados[d] + ')' : '')); return; }
+      const fol = fs.filter((f) => ehFolga(f.id, d));
+      const txt = !fol.length ? 'ninguém folga' : fol.length === fs.length ? 'folga de todos' : 'folga: ' + fol.map((f) => f.nome).join(', ');
+      linhas.push('*' + nome + ':* ' + txt + (fol.length < fs.length ? ' (' + (fs.length - fol.length) + ' trabalhando)' : ''));
+    });
+    const texto = linhas.join('\n');
+    SN.ui.openModal('Copiar para o WhatsApp', `<div class="form"><label>Texto da escala<textarea class="ec-texto" readonly data-t></textarea></label>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Fechar</button><button type="button" class="btn btn-primary" data-copiar>Copiar</button></div></div>`, (root) => {
+      const t = root.querySelector('[data-t]'); t.value = texto;
+      root.querySelector('[data-voltar]').addEventListener('click', SN.ui.closeModal);
+      root.querySelector('[data-copiar]').addEventListener('click', (e) => {
+        const b = e.currentTarget, ok = () => { b.textContent = 'Copiado ✓'; toast('Escala copiada. Cole na conversa do WhatsApp.'); };
+        const manual = () => { t.select(); try { document.execCommand('copy'); ok(); } catch (x) { toast('Selecione o texto e copie.'); } };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, manual); else manual();
+      });
+    });
+  }
+
+  /* ---------- Funcionários ---------- */
+  function gerenciar() {
+    const lista = funcionarios.slice().sort((a, b) => (b.ativo - a.ativo) || ordemNome(a, b));
+    SN.ui.openModal('Funcionários da escala', `
+      <p class="modal-context">Quem sai de uso some da escala, mas as semanas antigas continuam guardadas.</p>
+      <div class="vd-cad" data-lista>
+        ${lista.length ? lista.map((f) => `<div class="vd-cad-item${f.ativo ? '' : ' inativo'}" data-id="${esc(f.id)}"><span><b>${esc(f.nome)}</b>${f.ativo ? '' : '<br><small>fora de uso</small>'}</span>
+          ${podeEditar ? `<span class="vd-acoes"><button type="button" class="link-btn" data-acao="editar">Renomear</button><button type="button" class="link-btn" data-acao="ativo">${f.ativo ? 'Tirar de uso' : 'Voltar a usar'}</button></span>` : ''}</div>`).join('') : '<p class="empty-state-msg">Nenhum funcionário cadastrado.</p>'}
+      </div>
+      ${podeEditar ? `<form class="form" data-novo style="margin-top:12px"><label>Novo funcionário<input type="text" name="nome" maxlength="60" placeholder="Nome" autocomplete="off"></label>
+        <div class="modal-actions" style="margin-top:0"><button type="button" class="btn" data-fechar>Fechar</button><button type="submit" class="btn btn-primary">Adicionar</button></div></form>`
+        : '<div class="modal-actions"><button type="button" class="btn" data-fechar>Fechar</button></div>'}`, (root) => {
+      root.querySelector('[data-fechar]').addEventListener('click', SN.ui.closeModal);
+      root.querySelector('[data-lista]').addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-acao]'); if (!b || !podeEditar) return;
+        const f = funcionarios.find((x) => x.id === b.closest('[data-id]').dataset.id); if (!f) return;
+        if (b.dataset.acao === 'editar') { renomear(f); return; }
+        b.disabled = true;
+        const { error } = await sb.from('escala_funcionarios').update({ ativo: !f.ativo }).eq('id', f.id);
+        if (error) { console.error(error); toast(erroMsg(error)); }
+        else toast(f.ativo ? f.nome + ' saiu da escala. Monte as próximas semanas de novo.' : f.nome + ' voltou para a escala. Monte as próximas semanas de novo.');
+        await carregar().catch(console.error); gerenciar();
+      });
+      const fn = root.querySelector('[data-novo]');
+      if (fn) fn.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nome = fn.nome.value.trim(); if (!nome) { toast('Digite o nome do funcionário.'); fn.nome.focus(); return; }
+        const btn = fn.querySelector('button[type="submit"]'); btn.disabled = true;
+        const { error } = await sb.from('escala_funcionarios').insert({ nome });
+        if (error) { console.error(error); toast(erroMsg(error)); btn.disabled = false; return; }
+        toast(nome + ' adicionado. Monte a semana de novo para incluir nas folgas.');
+        await carregar().catch(console.error); gerenciar();
+      });
+    });
+  }
+  function renomear(f) {
+    SN.ui.openModal('Renomear funcionário', `<form class="form" data-f><label>Nome do funcionário<input type="text" name="nome" maxlength="60" value="${esc(f.nome)}" required autocomplete="off"></label>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form>`, (root) => {
+      const fm = root.querySelector('[data-f]');
+      root.querySelector('[data-voltar]').addEventListener('click', gerenciar);
+      fm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nome = fm.nome.value.trim(); if (!nome) { toast('Digite o nome.'); return; }
+        const { error } = await sb.from('escala_funcionarios').update({ nome }).eq('id', f.id);
+        if (error) { console.error(error); toast(erroMsg(error)); return; }
+        toast('Nome alterado.'); await carregar().catch(console.error); gerenciar();
+      });
+    });
+  }
+
+  /* ---------- Regras ---------- */
+  function janelaRegras(rascunho) {
+    const R = regras, fs = ativos();
+    const gr = rascunho || (R.grupos || []).map((g) => ({ membros: [...(g.membros || [])], minimo: Number(g.minimo) || 1 }));
+    const grHTML = gr.map((g, gi) => `<div class="ec-grupo" data-g="${gi}"><div class="panel-head-row"><b>Grupo ${gi + 1}</b><button type="button" class="link-btn" data-tirar="${gi}">Apagar grupo</button></div>
+      <div class="ec-gmem">${fs.map((f) => `<label class="check"><input type="checkbox" data-m value="${esc(f.id)}" ${g.membros.includes(f.id) ? 'checked' : ''}> ${esc(f.nome)}</label>`).join('')}</div>
+      <label>Mínimo deles trabalhando em cada dia<input type="number" min="1" max="20" inputmode="numeric" data-min value="${g.minimo}"></label></div>`).join('');
+    SN.ui.openModal('Regras da escala', `<form class="form" data-f>
+      <label>Folgas por semana para cada funcionário<select name="fs">${[1, 2, 3].map((n) => `<option value="${n}" ${n === R.folgas_semana ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Dia de folga fixa de todos<select name="fixa"><option value="-1">Nenhum</option>${DIAS_L.map((d, i) => `<option value="${i}" ${i === R.folga_fixa ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
+      <div><span class="form-label">Mínimo de pessoas trabalhando em cada dia (vazio = sem mínimo)</span>
+        <div class="ec-mins">${DIAS.map((d, i) => `<label>${d}<input type="number" min="0" max="99" inputmode="numeric" name="min${i}" value="${Number(R.minimo[i]) || ''}"></label>`).join('')}</div></div>
+      <div><span class="form-label">Evitar folga nestes dias (só dá folga se não couber em outro dia)</span>
+        <div class="ec-mins">${DIAS.map((d, i) => `<label>${d}<input type="checkbox" name="ev${i}" ${(R.evitar || [])[i] ? 'checked' : ''}></label>`).join('')}</div></div>
+      <h3 class="ec-sub">Grupos que não podem folgar juntos</h3>
+      <p class="form-hint" style="margin:0">Pessoas que fazem o mesmo serviço. Em todo dia de trabalho, fica o mínimo do grupo trabalhando.</p>
+      ${grHTML}
+      <div><button type="button" class="btn btn-small" data-novo-g>+ Novo grupo</button></div>
+      <p class="form-hint" style="margin:0">As regras valem para as próximas vezes que a escala for montada. Semanas já montadas não mudam sozinhas: use "Montar automaticamente" nelas.</p>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form>`, (root) => {
+      const fm = root.querySelector('[data-f]');
+      const ler = () => [...root.querySelectorAll('[data-g]')].map((b) => ({ membros: [...b.querySelectorAll('[data-m]:checked')].map((c) => c.value), minimo: Math.max(1, parseInt(b.querySelector('[data-min]').value, 10) || 1) }));
+      root.querySelector('[data-voltar]').addEventListener('click', SN.ui.closeModal);
+      root.querySelector('[data-novo-g]').addEventListener('click', () => { const a = ler(); a.push({ membros: [], minimo: 1 }); janelaRegras(a); });
+      root.querySelectorAll('[data-tirar]').forEach((b) => b.addEventListener('click', () => { const a = ler(); a.splice(+b.dataset.tirar, 1); janelaRegras(a); }));
+      fm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const gs = ler().filter((g) => g.membros.length > 1);
+        const ruim = gs.find((g) => g.minimo >= g.membros.length);
+        if (ruim) { toast('Num grupo de ' + ruim.membros.length + ' pessoas, o mínimo trabalhando precisa ser menor que ' + ruim.membros.length + '.'); return; }
+        const novo = {
+          id: 1, folgas_semana: +fm.fs.value, folga_fixa: +fm.fixa.value,
+          minimo: DIAS.map((d, i) => Math.max(0, parseInt(fm['min' + i].value, 10) || 0)),
+          evitar: DIAS.map((d, i) => fm['ev' + i].checked), grupos: gs
+        };
+        const btn = fm.querySelector('button[type="submit"]'); btn.disabled = true;
+        const { error } = await sb.from('escala_regras').upsert(novo, { onConflict: 'id' });
+        if (error) { console.error(error); toast(erroMsg(error)); btn.disabled = false; return; }
+        versao++;
+        regras = { folgas_semana: novo.folgas_semana, folga_fixa: novo.folga_fixa, minimo: novo.minimo, evitar: novo.evitar, grupos: gs };
+        SN.ui.closeModal(); render(); toast('Regras salvas.');
+      });
+    });
+  }
+
+  /* ---------- Início ---------- */
+  async function iniciar(ctx) {
+    sb = ctx.sb; podeEditar = !!ctx.podeEditar;
+    if (!podeEditar) {
+      const n = $('ecNota'); n.textContent = 'Você tem acesso a esta aba só para consulta.'; n.hidden = false;
+      $('ecDica').textContent = 'Verde = trabalha, laranja = folga.';
+      $('ecBtnRegras').hidden = true;
+    } else { $('ecMontar').hidden = false; $('ecLimpar').hidden = false; }
+    $('ecBtnFunc').addEventListener('click', gerenciar);
+    $('ecBtnRegras').addEventListener('click', () => janelaRegras());
+    $('ecMontar').addEventListener('click', acaoMontar);
+    $('ecLimpar').addEventListener('click', limpar);
+    $('ecCopiar').addEventListener('click', copiar);
+    $('ecAviso').addEventListener('click', (e) => { if (e.target.closest('[data-acao="montar"]')) acaoMontar(); });
+    $('ecGrade').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) tocar(b.closest('[data-f]').dataset.f, b.dataset.d); });
+    $('ecContagem').addEventListener('click', (e) => { const b = e.target.closest('[data-dia]'); if (b) dia(b.dataset.dia); });
+    const irSemana = (s) => {
+      semanaIni = s; renderSemana();
+      const precisa = addDias(s, -7 * 9);
+      if (carregadoDesde && precisa < carregadoDesde) atualizar(precisa);
+    };
+    $('ecSemAnt').addEventListener('click', () => irSemana(addDias(semanaIni, -7)));
+    $('ecSemProx').addEventListener('click', () => irSemana(addDias(semanaIni, 7)));
+    $('ecSemHoje').addEventListener('click', () => irSemana(segunda(hojeISO())));
+    try { await carregar(); }
+    catch (e) { console.error(e); $('ecGrade').innerHTML = '<p class="fatal">Não foi possível carregar a escala. Recarregue a página.</p>'; return; }
+    ['escala_funcionarios', 'escala_regras', 'escala_semanas', 'escala_dias', 'escala_fechados'].forEach((t) => {
+      sb.channel('sn-ec-' + t).on('postgres_changes', { event: '*', schema: 'public', table: t }, atualizar).subscribe();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') atualizar(); });
+  }
+  let iniciado = false;
+  window.SN_Escala = { iniciar(ctx) { if (iniciado) return; iniciado = true; iniciar(ctx); } };
 })();
 </script>
 </body>
