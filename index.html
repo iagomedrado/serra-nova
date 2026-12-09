@@ -1244,6 +1244,40 @@
     .ec-cdia .n { font-size: 1.15rem; }
     .ec-cdia .m { font-size: .66rem; }
   }
+  /* ---------- Custo de fabricação ---------- */
+  .cu-mes { align-items: center; flex-wrap: nowrap; }
+  .cu-mes-sel { min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+  .cu-result { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .cu-num { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; }
+  .cu-num.destaque { background: var(--vinho); border-color: var(--vinho); color: #fff; }
+  .cu-num.destaque small, .cu-num.destaque .cu-r { color: #F6E9DA; }
+  .cu-num small { color: var(--muted); font-size: .88rem; }
+  .cu-num b { font-family: Merriweather, Georgia, serif; font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 900; line-height: 1.15; white-space: nowrap; }
+  .cu-num .cu-r { font-size: .85rem; color: var(--muted); }
+  .cu-num.lucro b { color: var(--ok); }
+  .cu-num.prejuizo b { color: var(--danger); }
+  .cu-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
+  .cu-form { display: grid; gap: 10px; }
+  .cu-dica { margin: -4px 0 4px; }
+  .cu-dica .link-btn { font-size: inherit; }
+  .cu-total { font-family: Merriweather, Georgia, serif; font-weight: 900; font-size: 1.1rem; white-space: nowrap; }
+  .cu-marcar { display: flex; gap: 14px; margin: 4px 0 8px; }
+  .cu-cats { display: grid; }
+  .cu-cat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 2px; border-top: 1px solid var(--line); cursor: pointer; }
+  .cu-cat input { width: 22px; height: 22px; accent-color: var(--vermelho); margin: 0; }
+  .cu-cat span small { display: block; color: var(--muted); font-size: .8rem; }
+  .cu-cat b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cu-cat.fora { color: var(--muted); }
+  .cu-cat.fora b { font-weight: 400; text-decoration: line-through; }
+  .cu-conta { display: grid; gap: 0; max-width: 720px; }
+  .cu-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .cu-linha:first-child { border-top: 0; }
+  .cu-linha span small { display: block; color: var(--muted); font-size: .85rem; }
+  .cu-linha b { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+  .cu-linha.total { border-top: 2px solid var(--ink); font-size: 1.05rem; }
+  .cu-linha.sub { margin-top: 10px; }
+  @media (max-width: 900px) { .cu-cols { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) { .cu-result { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .cu-num { padding: 10px 12px; } }
 </style>
 </head>
 <body>
@@ -1255,6 +1289,7 @@
   <symbol id="i-estoque" viewBox="0 0 24 24"><rect x="3" y="12" width="8" height="8" rx="1"/><rect x="13" y="12" width="8" height="8" rx="1"/><rect x="8" y="3.5" width="8" height="8" rx="1"/></symbol>
   <symbol id="i-vendas" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.3 6.3a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.6"/></symbol>
   <symbol id="i-frio" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 10v7"/><circle cx="12" cy="17.8" r="1.4"/></symbol>
+  <symbol id="i-custo" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></symbol>
   <symbol id="i-escala" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/><circle cx="9" cy="15" r="1.6"/><path d="M13 15h4"/></symbol>
   <symbol id="i-diarias" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -1291,8 +1326,9 @@
     <nav aria-label="Áreas da empresa">
       <ul>
         <li><a href="#inicio"><svg class="i"><use href="#i-home"/></svg>Início</a></li>
-        <li class="grupo" data-modulo="producao queijos estoque resfriadores escala">Fábrica</li>
+        <li class="grupo" data-modulo="producao queijos custo estoque resfriadores escala">Fábrica</li>
         <li data-modulo="producao queijos"><a href="#producao"><svg class="i"><use href="#i-producao"/></svg>Produção</a></li>
+        <li data-modulo="custo"><a href="#custo"><svg class="i"><use href="#i-custo"/></svg>Custo</a></li>
         <li data-modulo="estoque"><a href="#estoque"><svg class="i"><use href="#i-estoque"/></svg>Insumos</a></li>
         <li data-modulo="resfriadores"><a href="#resfriadores"><svg class="i"><use href="#i-frio"/></svg>Resfriadores</a></li>
         <li data-modulo="escala"><a href="#escala"><svg class="i"><use href="#i-escala"/></svg>Escala</a></li>
@@ -1721,6 +1757,54 @@
       </div>
     </section>
 
+    <!-- ================= CUSTO DE FABRICAÇÃO ================= -->
+    <section data-tab="custo" aria-labelledby="t-custo" id="custoRoot">
+      <div class="page-head">
+        <div><h1 id="t-custo">Custo de fabricação</h1><p>Contas pagas no mês mais o leite comprado, divididos pelo queijo produzido: quanto custa cada quilo e cada litro de leite.</p></div>
+        <div class="actions cu-mes" role="group" aria-label="Escolher o mês">
+          <button type="button" class="btn btn-small" id="cuMesAnt" aria-label="Mês anterior">‹</button>
+          <input type="month" id="cuMes" class="cu-mes-sel" aria-label="Mês do cálculo">
+          <button type="button" class="btn btn-small" id="cuMesProx" aria-label="Próximo mês">›</button>
+        </div>
+      </div>
+      <p class="test-note" id="cuNota" hidden></p>
+      <div class="cu-result" id="cuResultado" aria-live="polite"></div>
+      <div class="cu-cols">
+        <section class="panel" aria-labelledby="h-cu-dados">
+          <div class="panel-head-row"><h2 id="h-cu-dados">Dados do mês</h2><span class="muted" id="cuSalvo"></span></div>
+          <form class="form cu-form" id="cuForm" novalidate>
+            <label>Preço do litro de leite pago (R$)
+              <input type="number" name="preco_leite" min="0" step="0.0001" inputmode="decimal" placeholder="Ex.: 2,65"></label>
+            <label>Leite do mês (litros)
+              <input type="number" name="leite_litros" min="0" step="1" inputmode="numeric"></label>
+            <p class="form-hint cu-dica" id="cuDicaLeite"></p>
+            <label>Peças de queijo produzidas
+              <input type="number" name="pecas" min="0" step="1" inputmode="numeric"></label>
+            <p class="form-hint cu-dica" id="cuDicaPecas"></p>
+            <label>Peso médio da peça (kg)
+              <input type="number" name="peso_medio" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 6,2"></label>
+            <p class="form-hint cu-dica" id="cuDicaPeso"></p>
+            <label>Preço médio vendido (R$ por kg)
+              <input type="number" name="preco_venda" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 32,00"></label>
+            <p class="form-hint cu-dica" id="cuDicaVenda"></p>
+            <label>Anotação do mês
+              <input type="text" name="observacao" maxlength="200" autocomplete="off"></label>
+            <div class="modal-actions" id="cuAcoes"><button type="submit" class="btn btn-primary">Salvar dados do mês</button></div>
+          </form>
+        </section>
+        <section class="panel" aria-labelledby="h-cu-contas">
+          <div class="panel-head-row"><h2 id="h-cu-contas">Contas pagas no mês</h2><span class="cu-total" id="cuContasTotal"></span></div>
+          <p class="muted-note" style="margin-top:0">Só as categorias marcadas entram no custo. A escolha fica salva e vale para todos os meses.</p>
+          <div class="cu-marcar" id="cuMarcar"><button type="button" class="link-btn" data-todas="1">Marcar todas</button><button type="button" class="link-btn" data-todas="0">Desmarcar todas</button></div>
+          <div class="cu-cats" id="cuCats"><p class="empty-state-msg">Carregando…</p></div>
+        </section>
+      </div>
+      <section class="panel" aria-labelledby="h-cu-conta">
+        <h2 id="h-cu-conta">Como foi calculado</h2>
+        <div class="cu-conta" id="cuConta"></div>
+      </section>
+    </section>
+
     <!-- ================= ESCALA DE FOLGAS ================= -->
     <section data-tab="escala" aria-labelledby="t-escala" id="escalaRoot">
       <div class="page-head">
@@ -1838,10 +1922,11 @@
     { id: "estoque", nome: "Insumos" },
     { id: "resfriadores", nome: "Resfriadores" },
     { id: "diarias", nome: "Diárias" },
-    { id: "escala", nome: "Escala de folgas" }
+    { id: "escala", nome: "Escala de folgas" },
+    { id: "custo", nome: "Custo de fabricação" }
   ];
   const TABS = { inicio: "Início", livro: "Livro de contas", producao: "Produção",
-    vendas: "Vendas", estoque: "Insumos", resfriadores: "Resfriadores", escala: "Escala", diarias: "Diárias", usuarios: "Usuários" };
+    vendas: "Vendas", estoque: "Insumos", resfriadores: "Resfriadores", escala: "Escala", custo: "Custo", diarias: "Diárias", usuarios: "Usuários" };
 
   const SN = window.SN = {
     sb: null, usuario: null, perfil: null, permissoes: {},
@@ -1888,7 +1973,7 @@
      Gravações não são guardadas aqui: só o lançamento de produção tem fila própria (SN_Producao). */
   const COPIA_DADOS = "sn-dados-v1";
   const SESSAO_GUARDADA = "sb-lxpkigztunalreqlsbul-auth-token";
-  const LEITURAS_RPC = ["sistema_configurado", "nomes_usuarios", "queijos_padroes", "queijos_pendentes", "queijos_prazos", "vendas_a_receber"];
+  const LEITURAS_RPC = ["sistema_configurado", "nomes_usuarios", "queijos_padroes", "queijos_pendentes", "queijos_prazos", "vendas_a_receber", "custo_dados"];
   // Conferências feitas na hora de enviar o que foi guardado sem internet: precisam da resposta do banco, nunca da cópia.
   const SEM_COPIA = [/\/queijos_movimentos\?.*quando=eq\./, /\/producao_lancamentos\?.*leite_compartilhado=eq\.false/];
   let semInternet = navigator.onLine === false;
@@ -2282,6 +2367,7 @@
     if (SN.pode("vendas", "ver") && window.SN_Vendas) window.SN_Vendas.iniciar({ sb: SN.sb, podeEditar: SN.pode("vendas", "editar") });
     if (SN.pode("queijos", "ver") && window.SN_Queijos) window.SN_Queijos.iniciar({ sb: SN.sb, podeEditar: SN.pode("queijos", "editar"), nomeUsuario: perfil.nome });
     if (SN.pode("estoque", "ver") && window.SN_Estoque) window.SN_Estoque.iniciar({ sb: SN.sb, podeEditar: SN.pode("estoque", "editar"), nomeUsuario: perfil.nome });
+    if (SN.pode("custo", "ver") && window.SN_Custo) window.SN_Custo.iniciar({ sb: SN.sb, podeEditar: SN.pode("custo", "editar") });
     if (SN.pode("escala", "ver") && window.SN_Escala) window.SN_Escala.iniciar({ sb: SN.sb, podeEditar: SN.pode("escala", "editar") });
     if (SN.pode("diarias", "ver") && window.SN_Diarias) window.SN_Diarias.iniciar({ sb: SN.sb, podeEditar: SN.pode("diarias", "editar"), verValores: !!perfil.admin });
     if (perfil.admin) Usuarios.carregar();
@@ -10167,6 +10253,243 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   }
   let iniciado = false;
   window.SN_Escala = { iniciar(ctx) { if (iniciado) return; iniciado = true; iniciar(ctx); } };
+})();
+</script>
+<script>
+/* =====================================================
+   CUSTO DE FABRICAÇÃO (09/12/2026, pedido do Iago).
+   Custo do mês = contas pagas no Livro (só as categorias marcadas) + leite × preço do litro.
+   Custo por kg = custo ÷ (peças × peso médio); custo por litro = custo ÷ litros de leite.
+   Números do Livro e da Produção vêm de custo_dados(p_mes) (só totais); o que é digitado fica em custo_meses;
+   as categorias fora da soma ficam em custo_config (id = 1).
+   ===================================================== */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const brl4 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  const num = (v, c) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: c == null ? 2 : c });
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  let sb = null, podeEditar = false, carregado = false;
+  let mes = '', dados = null, meses = {}, fora = new Set(), sujo = false, pedido = 0;
+
+  const hoje = new Date();
+  const mesAtual = () => hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0');
+  const mudaMes = (m, n) => { const [a, b] = m.split('-').map(Number); const d = new Date(a, b - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const nomeMes = (m) => { const [a, b] = m.split('-').map(Number); return MESES[b - 1] + ' de ' + a; };
+  function toast(m) { if (window.SN && SN.ui) SN.ui.toast(m); }
+  function erroMsg(error) {
+    if (error && error.code === 'P0001' && error.message) return error.message;
+    if (window.SN && SN.falhaDeRede && SN.falhaDeRede(error)) return 'Sem internet. Tente de novo quando a conexão voltar.';
+    return 'Não foi possível gravar. Verifique a conexão e tente de novo.';
+  }
+  const lerNum = (v) => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+
+  /* ---------- Dados ---------- */
+  async function carregarMes() {
+    const meu = ++pedido;
+    const [d, m, c] = await Promise.all([
+      sb.rpc('custo_dados', { p_mes: mes + '-01' }),
+      sb.from('custo_meses').select('*'),
+      sb.from('custo_config').select('categorias_fora').eq('id', 1).maybeSingle()
+    ]);
+    if (meu !== pedido) return; // trocou de mês enquanto lia
+    for (const q of [d, m, c]) if (q.error) throw q.error;
+    dados = d.data || {};
+    meses = {}; (m.data || []).forEach((r) => { meses[r.mes.slice(0, 7)] = r; });
+    fora = new Set((c.data && c.data.categorias_fora) || []);
+    carregado = true;
+    preencher(); renderCategorias(); calcular();
+  }
+  let tAtual = null;
+  function atualizar() {
+    clearTimeout(tAtual);
+    tAtual = setTimeout(() => { if (!sujo) carregarMes().catch((e) => console.error(e)); }, 400);
+  }
+
+  /* ---------- Sugestões vindas da Produção e das Vendas ---------- */
+  const leiteProducao = () => Number((dados && dados.leite) || 0);
+  const pecasProducao = () => ((dados && dados.queijos) || []).reduce((s, q) => s + Number(q.pecas || 0), 0);
+  function pesoCadastro() { // média dos pesos cadastrados nos produtos, pelas peças de cada um
+    let p = 0, kg = 0;
+    ((dados && dados.queijos) || []).forEach((q) => { if (q.peso_medio) { p += Number(q.pecas); kg += Number(q.pecas) * Number(q.peso_medio); } });
+    return p ? kg / p : null;
+  }
+  function vendaMes() { const v = dados && dados.vendas; return v && Number(v.kg) > 0 ? { kg: Number(v.kg), preco: Number(v.valor) / Number(v.kg) } : null; }
+  function precoLeiteAnterior() {
+    const ant = Object.keys(meses).filter((k) => k < mes && meses[k].preco_leite != null).sort().pop();
+    return ant ? { mes: ant, valor: Number(meses[ant].preco_leite) } : null;
+  }
+
+  /* ---------- Formulário ---------- */
+  function preencher() {
+    const f = $('cuForm'), r = meses[mes] || {};
+    const pc = pesoCadastro(), vd = vendaMes();
+    f.preco_leite.value = r.preco_leite ?? '';
+    f.leite_litros.value = r.leite_litros ?? (leiteProducao() || '');
+    f.pecas.value = r.pecas ?? (pecasProducao() || '');
+    f.peso_medio.value = r.peso_medio ?? (pc ? +pc.toFixed(2) : '');
+    f.preco_venda.value = r.preco_venda ?? (vd ? +vd.preco.toFixed(2) : '');
+    f.observacao.value = r.observacao || '';
+    sujo = false;
+    dicas();
+    const salvo = meses[mes];
+    $('cuSalvo').textContent = salvo ? 'Salvo' : 'Ainda não salvo';
+  }
+  function dicas() {
+    const f = $('cuForm'), lp = leiteProducao(), pp = pecasProducao(), pc = pesoCadastro(), vd = vendaMes(), ant = precoLeiteAnterior();
+    const volta = (campo, v) => podeEditar && lerNum(f[campo].value) !== v ? ' · <button type="button" class="link-btn" data-volta="' + campo + '" data-v="' + v + '">Usar este</button>' : '';
+    $('cuDicaLeite').innerHTML = 'Lançado na Produção: <b>' + num(lp, 0) + ' L</b>' + (dados && dados.dias_fabricacao ? ' em ' + dados.dias_fabricacao + ' dias' : '') + volta('leite_litros', lp);
+    $('cuDicaPecas').innerHTML = 'Lançado na Produção: <b>' + num(pp, 0) + ' peças</b>' + (((dados && dados.queijos) || []).length > 1 ? ' (' + dados.queijos.map((q) => esc(q.nome) + ' ' + num(q.pecas, 0)).join(', ') + ')' : '') + volta('pecas', pp);
+    $('cuDicaPeso').innerHTML = pc ? 'Pelo peso médio cadastrado nos produtos: <b>' + num(pc, 2) + ' kg</b>' + volta('peso_medio', +pc.toFixed(2)) : 'Nenhum produto do mês tem peso médio cadastrado.';
+    $('cuDicaVenda').innerHTML = vd ? 'Vendas concluídas no mês: <b>' + brl.format(vd.preco) + '/kg</b> em ' + num(vd.kg, 0) + ' kg' + volta('preco_venda', +vd.preco.toFixed(2)) : 'Ainda não há venda concluída neste mês na aba Vendas.';
+    const dl = $('cuForm').preco_leite.closest('label');
+    let h = dl.nextElementSibling && dl.nextElementSibling.classList.contains('cu-dica-ant') ? dl.nextElementSibling : null;
+    if (!h) { h = document.createElement('p'); h.className = 'form-hint cu-dica cu-dica-ant'; dl.after(h); }
+    h.innerHTML = ant ? 'Mês anterior (' + nomeMes(ant.mes) + '): <b>' + brl4.format(ant.valor) + '</b>' + volta('preco_leite', ant.valor) : 'Digite quanto foi pago por litro aos produtores neste mês.';
+  }
+  async function salvar(e) {
+    e.preventDefault();
+    if (!podeEditar) return;
+    const f = $('cuForm');
+    const leite = lerNum(f.leite_litros.value), pecas = lerNum(f.pecas.value);
+    const reg = {
+      mes: mes + '-01',
+      preco_leite: lerNum(f.preco_leite.value),
+      leite_litros: leite != null && leite === leiteProducao() ? null : leite, // igual ao da Produção = segue a Produção
+      pecas: pecas != null && pecas === pecasProducao() ? null : pecas,
+      peso_medio: lerNum(f.peso_medio.value),
+      preco_venda: lerNum(f.preco_venda.value),
+      observacao: f.observacao.value.trim() || null
+    };
+    for (const [k, v] of Object.entries(reg)) if (typeof v === 'number' && v < 0) { toast('Os números não podem ser negativos.'); return; }
+    if (reg.peso_medio === 0) { toast('O peso médio precisa ser maior que zero.'); return; }
+    const btn = f.querySelector('button[type="submit"]'); btn.disabled = true;
+    const { error } = await sb.from('custo_meses').upsert(reg, { onConflict: 'mes' });
+    btn.disabled = false;
+    if (error) { console.error(error); toast(erroMsg(error)); return; }
+    meses[mes] = { ...(meses[mes] || {}), ...reg };
+    sujo = false; $('cuSalvo').textContent = 'Salvo'; dicas();
+    toast('Dados de ' + nomeMes(mes) + ' salvos.');
+  }
+
+  /* ---------- Categorias do Livro ---------- */
+  function renderCategorias() {
+    const cs = (dados && dados.contas) || [];
+    $('cuMarcar').hidden = !podeEditar || !cs.length;
+    if (!cs.length) { $('cuCats').innerHTML = '<p class="empty-state-msg">Nenhum pagamento registrado no Livro de contas em ' + nomeMes(mes) + '.</p>'; $('cuContasTotal').textContent = brl.format(0); return; }
+    const lista = cs.slice().sort((a, b) => (fora.has(a.categoria) - fora.has(b.categoria)) || (b.valor - a.valor));
+    $('cuCats').innerHTML = lista.map((c) => {
+      const dentro = !fora.has(c.categoria);
+      return '<label class="cu-cat' + (dentro ? '' : ' fora') + '"><input type="checkbox" data-cat="' + esc(c.categoria) + '"' + (dentro ? ' checked' : '') + (podeEditar ? '' : ' disabled') + '><span>' + esc(c.categoria) + '<small>' + c.pagamentos + (c.pagamentos === 1 ? ' pagamento' : ' pagamentos') + (dentro ? '' : ' · fora da soma') + '</small></span><b>' + brl.format(c.valor) + '</b></label>';
+    }).join('');
+    $('cuContasTotal').textContent = brl.format(totalContas());
+  }
+  const totalContas = () => ((dados && dados.contas) || []).filter((c) => !fora.has(c.categoria)).reduce((s, c) => s + Number(c.valor), 0);
+  let tCat = null;
+  function trocarCategorias(novas) {
+    fora = novas; renderCategorias(); calcular();
+    clearTimeout(tCat);
+    tCat = setTimeout(async () => {
+      const { error } = await sb.from('custo_config').upsert({ id: 1, categorias_fora: [...fora].sort() }, { onConflict: 'id' });
+      if (error) { console.error(error); toast(erroMsg(error)); carregarMes().catch(console.error); }
+    }, 500);
+  }
+
+  /* ---------- Cálculo ---------- */
+  function calcular() {
+    if (!carregado) return;
+    const f = $('cuForm');
+    const precoLeite = lerNum(f.preco_leite.value), leite = lerNum(f.leite_litros.value) || 0, pecas = lerNum(f.pecas.value) || 0;
+    const peso = lerNum(f.peso_medio.value), venda = lerNum(f.preco_venda.value);
+    const contas = totalContas(), custoLeite = precoLeite != null ? leite * precoLeite : null;
+    const total = contas + (custoLeite || 0), kg = peso ? pecas * peso : 0;
+    const falta = [];
+    if (precoLeite == null) falta.push('o preço do litro de leite');
+    if (!leite) falta.push('o leite do mês');
+    if (!pecas) falta.push('as peças produzidas');
+    if (!peso) falta.push('o peso médio');
+    const pronto = !falta.length;
+    const custoKg = pronto && kg ? total / kg : null, custoL = pronto && leite ? total / leite : null;
+    const resKg = custoKg != null && venda ? venda - custoKg : null;
+    const cartao = (rot, val, rod, cls) => '<div class="cu-num' + (cls ? ' ' + cls : '') + '"><small>' + rot + '</small><b>' + val + '</b><span class="cu-r">' + rod + '</span></div>';
+    $('cuResultado').innerHTML =
+      cartao('Custo por kg de queijo', custoKg != null ? brl.format(custoKg) : '—', pronto ? num(kg, 0) + ' kg produzidos' : 'Falta ' + falta[0], 'destaque') +
+      cartao('Custo por litro de leite', custoL != null ? brl4.format(custoL) : '—', pronto ? num(leite, 0) + ' litros' : 'Falta ' + falta[0]) +
+      cartao('Custo total do mês', brl.format(total), precoLeite == null ? 'Sem o leite: só as contas' : 'Contas + leite') +
+      (venda ? cartao(resKg == null ? 'Resultado por kg' : resKg >= 0 ? 'Sobra por kg vendido' : 'Falta por kg vendido', resKg != null ? brl.format(Math.abs(resKg)) : '—', 'Vendido a ' + brl.format(venda) + '/kg', resKg == null ? '' : resKg >= 0 ? 'lucro' : 'prejuizo')
+        : cartao('Resultado por kg', '—', 'Informe o preço médio vendido'));
+    const L = (t, v, cls, sub) => '<div class="cu-linha' + (cls ? ' ' + cls : '') + '"><span>' + t + (sub ? '<small>' + sub + '</small>' : '') + '</span><b>' + v + '</b></div>';
+    const marcadas = ((dados && dados.contas) || []).filter((c) => !fora.has(c.categoria)).length;
+    let h = L('Contas pagas no Livro de contas', brl.format(contas), '', marcadas + ' categorias marcadas')
+      + L('Leite comprado', custoLeite != null ? brl.format(custoLeite) : 'falta o preço', '', num(leite, 0) + ' L × ' + (precoLeite != null ? brl4.format(precoLeite) : '?'))
+      + L('Custo total do mês', brl.format(total), 'total')
+      + L('Queijo produzido', kg ? num(kg, 0) + ' kg' : '—', 'sub', num(pecas, 0) + ' peças × ' + (peso ? num(peso, 2) + ' kg' : '?'))
+      + L('Custo por kg', custoKg != null ? brl.format(custoKg) : '—', '', custoKg != null ? brl.format(total) + ' ÷ ' + num(kg, 0) + ' kg' : '')
+      + (custoKg != null ? L('· do leite', brl.format(custoLeite / kg)) + L('· das contas', brl.format(contas / kg)) : '')
+      + L('Custo por litro de leite', custoL != null ? brl4.format(custoL) : '—', '', custoL != null ? brl.format(total) + ' ÷ ' + num(leite, 0) + ' L' : '')
+      + (leite && kg ? L('Rendimento', num(leite / kg, 2) + ' L por kg', '', num(leite, 0) + ' L ÷ ' + num(kg, 0) + ' kg') : '');
+    if (venda && custoKg != null) {
+      const fat = kg * venda, res = fat - total;
+      h += L('Se vender tudo a ' + brl.format(venda) + '/kg', brl.format(fat), 'sub', num(kg, 0) + ' kg × ' + brl.format(venda))
+        + L(res >= 0 ? 'Sobra no mês' : 'Falta no mês', brl.format(Math.abs(res)), 'total', 'Venda − custo total');
+    }
+    if (dados && Number(dados.creme_kg) > 0) h += L('Creme produzido no mês', num(dados.creme_kg, 0) + ' kg', 'sub', 'Não entra no custo por kg de queijo');
+    if (!pronto) h = '<p class="muted-note" style="margin:0 0 8px">Para calcular o custo por kg e por litro, falta ' + falta.join(', ').replace(/, ([^,]*)$/, ' e $1') + '.</p>' + h;
+    $('cuConta').innerHTML = h;
+  }
+
+  /* ---------- Mês ---------- */
+  function irMes(m) {
+    const vai = () => {
+      if (SN.ui.closeModal) SN.ui.closeModal();
+      mes = m; $('cuMes').value = m; sujo = false;
+      $('cuCats').innerHTML = '<p class="empty-state-msg">Carregando…</p>';
+      carregarMes().catch((e) => { console.error(e); toast('Sem conexão com o servidor. Verifique a internet.'); });
+    };
+    if (sujo && podeEditar) SN.ui.confirmar({ titulo: 'Sair sem salvar?', mensagem: 'Os dados digitados em ' + nomeMes(mes) + ' ainda não foram salvos.', botao: 'Sair sem salvar', acao: vai });
+    else vai();
+  }
+
+  async function iniciar(ctx) {
+    sb = ctx.sb; podeEditar = !!ctx.podeEditar;
+    const f = $('cuForm');
+    if (!podeEditar) {
+      const n = $('cuNota'); n.textContent = 'Você tem acesso a esta aba só para consulta.'; n.hidden = false;
+      f.querySelectorAll('input').forEach((i) => { i.readOnly = true; });
+      $('cuAcoes').hidden = true;
+    }
+    f.addEventListener('submit', salvar);
+    f.addEventListener('input', () => { sujo = true; $('cuSalvo').textContent = 'Não salvo'; calcular(); });
+    f.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-volta]'); if (!b) return;
+      f[b.dataset.volta].value = b.dataset.v; sujo = true; $('cuSalvo').textContent = 'Não salvo'; calcular(); dicas();
+    });
+    $('cuCats').addEventListener('change', (e) => {
+      const c = e.target.closest('[data-cat]'); if (!c || !podeEditar) return;
+      const n = new Set(fora); if (c.checked) n.delete(c.dataset.cat); else n.add(c.dataset.cat);
+      trocarCategorias(n);
+    });
+    $('cuMarcar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-todas]'); if (!b) return;
+      const cats = ((dados && dados.contas) || []).map((c) => c.categoria);
+      const n = new Set(fora); cats.forEach((c) => { if (b.dataset.todas === '1') n.delete(c); else n.add(c); });
+      trocarCategorias(n);
+    });
+    $('cuMesAnt').addEventListener('click', () => irMes(mudaMes(mes, -1)));
+    $('cuMesProx').addEventListener('click', () => irMes(mudaMes(mes, 1)));
+    $('cuMes').addEventListener('change', () => { if (/^\d{4}-\d{2}$/.test($('cuMes').value)) irMes($('cuMes').value); });
+    window.addEventListener('beforeunload', (e) => { if (sujo && podeEditar) { e.preventDefault(); e.returnValue = ''; } });
+    // Abre no mês passado nos primeiros dias do mês (o mês atual ainda tem poucos dados).
+    mes = hoje.getDate() <= 10 ? mudaMes(mesAtual(), -1) : mesAtual();
+    $('cuMes').value = mes;
+    try { await carregarMes(); }
+    catch (e) { console.error(e); $('cuCats').innerHTML = '<p class="fatal">Não foi possível carregar o custo. Recarregue a página.</p>'; return; }
+    ['custo_meses', 'custo_config'].forEach((t) => sb.channel('sn-cu-' + t).on('postgres_changes', { event: '*', schema: 'public', table: t }, atualizar).subscribe());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') atualizar(); });
+  }
+  let iniciado = false;
+  window.SN_Custo = { iniciar(ctx) { if (iniciado) return; iniciado = true; iniciar(ctx); } };
 })();
 </script>
 </body>
