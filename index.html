@@ -1260,6 +1260,8 @@
   .cu-form { display: grid; gap: 10px; }
   .cu-dica { margin: -4px 0 4px; }
   .cu-dica .link-btn { font-size: inherit; }
+  .cu-media { display: grid; gap: 10px; padding: 10px 12px; border-left: 3px solid var(--ouro); background: var(--bg); border-radius: 0 8px 8px 0; }
+  .cu-form input[readonly] { background: var(--bg); color: var(--muted); }
   .cu-total { font-family: Merriweather, Georgia, serif; font-weight: 900; font-size: 1.1rem; white-space: nowrap; }
   .cu-marcar { display: flex; gap: 14px; margin: 4px 0 8px; }
   .cu-cats { display: grid; }
@@ -1781,6 +1783,12 @@
             <label>Peças de queijo produzidas
               <input type="number" name="pecas" min="0" step="1" inputmode="numeric"></label>
             <p class="form-hint cu-dica" id="cuDicaPecas"></p>
+            <label class="check"><input type="checkbox" name="usar_media"> Calcular as peças pela média de produção (sem as peças do mês)</label>
+            <div class="cu-media" id="cuMedia" hidden>
+              <label>Média de produção (litros de leite por peça)
+                <input type="number" name="litros_por_peca" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 58,35"></label>
+              <p class="form-hint cu-dica" id="cuDicaMedia"></p>
+            </div>
             <label>Peso médio da peça (kg)
               <input type="number" name="peso_medio" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 6,2"></label>
             <p class="form-hint cu-dica" id="cuDicaPeso"></p>
@@ -10315,7 +10323,27 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     ((dados && dados.queijos) || []).forEach((q) => { if (q.peso_medio) { p += Number(q.pecas); kg += Number(q.pecas) * Number(q.peso_medio); } });
     return p ? kg / p : null;
   }
+  const mediaProducao = () => (dados && dados.media && Number(dados.media.litros_por_peca) > 0 ? dados.media : null);
+  const fmtData = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+  // Com "usar a média", as peças = leite ÷ litros por peça (campo de peças só mostra o resultado).
+  function aplicarMedia() {
+    const f = $('cuForm'), usar = f.usar_media.checked;
+    $('cuMedia').hidden = !usar;
+    f.pecas.readOnly = usar || !podeEditar;
+    if (usar) {
+      const l = lerNum(f.leite_litros.value), m = lerNum(f.litros_por_peca.value);
+      f.pecas.value = l && m ? Math.round(l / m) : '';
+    } else if (f.pecas.value === '' || f.pecas.dataset.media === '1') {
+      const r = meses[mes] || {};
+      f.pecas.value = r.pecas ?? (pecasProducao() || '');
+    }
+    f.pecas.dataset.media = usar ? '1' : '';
+  }
   function vendaMes() { const v = dados && dados.vendas; return v && Number(v.kg) > 0 ? { kg: Number(v.kg), preco: Number(v.valor) / Number(v.kg) } : null; }
+  function pesoAnterior() { // último peso médio salvo antes deste mês
+    const ant = Object.keys(meses).filter((k) => k < mes && meses[k].peso_medio != null).sort().pop();
+    return ant ? { mes: ant, valor: Number(meses[ant].peso_medio) } : null;
+  }
   function precoLeiteAnterior() {
     const ant = Object.keys(meses).filter((k) => k < mes && meses[k].preco_leite != null).sort().pop();
     return ant ? { mes: ant, valor: Number(meses[ant].preco_leite) } : null;
@@ -10328,9 +10356,15 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     f.preco_leite.value = r.preco_leite ?? '';
     f.leite_litros.value = r.leite_litros ?? (leiteProducao() || '');
     f.pecas.value = r.pecas ?? (pecasProducao() || '');
-    f.peso_medio.value = r.peso_medio ?? (pc ? +pc.toFixed(2) : '');
+    const pa = pesoAnterior();
+    f.peso_medio.value = r.peso_medio ?? (pc ? +pc.toFixed(2) : pa ? pa.valor : '');
     f.preco_venda.value = r.preco_venda ?? (vd ? +vd.preco.toFixed(2) : '');
     f.observacao.value = r.observacao || '';
+    const md = mediaProducao();
+    // Mês ainda não salvo e sem peças lançadas na Produção: já começa pela média.
+    f.usar_media.checked = r.mes ? !!r.usar_media : (!pecasProducao() && !!md);
+    f.litros_por_peca.value = r.litros_por_peca ?? (md ? md.litros_por_peca : '');
+    aplicarMedia();
     sujo = false;
     dicas();
     const salvo = meses[mes];
@@ -10341,7 +10375,13 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const volta = (campo, v) => podeEditar && lerNum(f[campo].value) !== v ? ' · <button type="button" class="link-btn" data-volta="' + campo + '" data-v="' + v + '">Usar este</button>' : '';
     $('cuDicaLeite').innerHTML = 'Lançado na Produção: <b>' + num(lp, 0) + ' L</b>' + (dados && dados.dias_fabricacao ? ' em ' + dados.dias_fabricacao + ' dias' : '') + volta('leite_litros', lp);
     $('cuDicaPecas').innerHTML = 'Lançado na Produção: <b>' + num(pp, 0) + ' peças</b>' + (((dados && dados.queijos) || []).length > 1 ? ' (' + dados.queijos.map((q) => esc(q.nome) + ' ' + num(q.pecas, 0)).join(', ') + ')' : '') + volta('pecas', pp);
-    $('cuDicaPeso').innerHTML = pc ? 'Pelo peso médio cadastrado nos produtos: <b>' + num(pc, 2) + ' kg</b>' + volta('peso_medio', +pc.toFixed(2)) : 'Nenhum produto do mês tem peso médio cadastrado.';
+    const md = mediaProducao();
+    $('cuDicaMedia').innerHTML = md ? 'Média da Produção de ' + fmtData(md.de) + ' a ' + fmtData(md.ate) + ': <b>' + num(md.litros_por_peca, 2) + ' L por peça</b> (' + num(md.leite, 0) + ' L ÷ ' + num(md.pecas, 0) + ' peças)' + volta('litros_por_peca', Number(md.litros_por_peca))
+      : 'Ainda não há produção lançada nos últimos 6 meses para tirar a média. Digite a média que vocês usam.';
+    if (f.usar_media.checked) $('cuDicaPecas').innerHTML = 'Calculado pela média: leite ÷ litros por peça.' + (pp ? ' Lançado na Produção: ' + num(pp, 0) + ' peças.' : '');
+    const pa = pesoAnterior();
+    $('cuDicaPeso').innerHTML = pc ? 'Pelo peso médio cadastrado nos produtos: <b>' + num(pc, 2) + ' kg</b>' + volta('peso_medio', +pc.toFixed(2))
+      : pa ? 'Último salvo (' + nomeMes(pa.mes) + '): <b>' + num(pa.valor, 2) + ' kg</b>' + volta('peso_medio', pa.valor) : 'Nenhum produto do mês tem peso médio cadastrado.';
     $('cuDicaVenda').innerHTML = vd ? 'Vendas concluídas no mês: <b>' + brl.format(vd.preco) + '/kg</b> em ' + num(vd.kg, 0) + ' kg' + volta('preco_venda', +vd.preco.toFixed(2)) : 'Ainda não há venda concluída neste mês na aba Vendas.';
     const dl = $('cuForm').preco_leite.closest('label');
     let h = dl.nextElementSibling && dl.nextElementSibling.classList.contains('cu-dica-ant') ? dl.nextElementSibling : null;
@@ -10357,13 +10397,16 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       mes: mes + '-01',
       preco_leite: lerNum(f.preco_leite.value),
       leite_litros: leite != null && leite === leiteProducao() ? null : leite, // igual ao da Produção = segue a Produção
-      pecas: pecas != null && pecas === pecasProducao() ? null : pecas,
+      pecas: f.usar_media.checked || (pecas != null && pecas === pecasProducao()) ? null : pecas,
+      usar_media: f.usar_media.checked,
+      litros_por_peca: lerNum(f.litros_por_peca.value),
       peso_medio: lerNum(f.peso_medio.value),
       preco_venda: lerNum(f.preco_venda.value),
       observacao: f.observacao.value.trim() || null
     };
     for (const [k, v] of Object.entries(reg)) if (typeof v === 'number' && v < 0) { toast('Os números não podem ser negativos.'); return; }
     if (reg.peso_medio === 0) { toast('O peso médio precisa ser maior que zero.'); return; }
+    if (reg.usar_media && !reg.litros_por_peca) { toast('Digite a média de produção (litros de leite por peça).'); f.litros_por_peca.focus(); return; }
     const btn = f.querySelector('button[type="submit"]'); btn.disabled = true;
     const { error } = await sb.from('custo_meses').upsert(reg, { onConflict: 'mes' });
     btn.disabled = false;
@@ -10407,7 +10450,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const falta = [];
     if (precoLeite == null) falta.push('o preço do litro de leite');
     if (!leite) falta.push('o leite do mês');
-    if (!pecas) falta.push('as peças produzidas');
+    const usarMedia = f.usar_media.checked, lpp = lerNum(f.litros_por_peca.value);
+    if (!pecas) falta.push(usarMedia ? 'a média de produção' : 'as peças produzidas');
     if (!peso) falta.push('o peso médio');
     const pronto = !falta.length;
     const custoKg = pronto && kg ? total / kg : null, custoL = pronto && leite ? total / leite : null;
@@ -10424,7 +10468,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     let h = L('Contas pagas no Livro de contas', brl.format(contas), '', marcadas + ' categorias marcadas')
       + L('Leite comprado', custoLeite != null ? brl.format(custoLeite) : 'falta o preço', '', num(leite, 0) + ' L × ' + (precoLeite != null ? brl4.format(precoLeite) : '?'))
       + L('Custo total do mês', brl.format(total), 'total')
-      + L('Queijo produzido', kg ? num(kg, 0) + ' kg' : '—', 'sub', num(pecas, 0) + ' peças × ' + (peso ? num(peso, 2) + ' kg' : '?'))
+      + (usarMedia ? L('Peças pela média de produção', pecas ? num(pecas, 0) + ' peças' : '—', 'sub', num(leite, 0) + ' L ÷ ' + (lpp ? num(lpp, 2) + ' L por peça' : '?')) : '')
+      + L('Queijo produzido', kg ? num(kg, 0) + ' kg' : '—', usarMedia ? '' : 'sub', num(pecas, 0) + ' peças × ' + (peso ? num(peso, 2) + ' kg' : '?'))
       + L('Custo por kg', custoKg != null ? brl.format(custoKg) : '—', '', custoKg != null ? brl.format(total) + ' ÷ ' + num(kg, 0) + ' kg' : '')
       + (custoKg != null ? L('· do leite', brl.format(custoLeite / kg)) + L('· das contas', brl.format(contas / kg)) : '')
       + L('Custo por litro de leite', custoL != null ? brl4.format(custoL) : '—', '', custoL != null ? brl.format(total) + ' ÷ ' + num(leite, 0) + ' L' : '')
@@ -10457,13 +10502,18 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     if (!podeEditar) {
       const n = $('cuNota'); n.textContent = 'Você tem acesso a esta aba só para consulta.'; n.hidden = false;
       f.querySelectorAll('input').forEach((i) => { i.readOnly = true; });
+      f.usar_media.disabled = true;
       $('cuAcoes').hidden = true;
     }
     f.addEventListener('submit', salvar);
-    f.addEventListener('input', () => { sujo = true; $('cuSalvo').textContent = 'Não salvo'; calcular(); });
+    f.addEventListener('input', (e) => {
+      sujo = true; $('cuSalvo').textContent = 'Não salvo';
+      if (['usar_media', 'litros_por_peca', 'leite_litros'].includes(e.target.name)) { aplicarMedia(); dicas(); }
+      calcular();
+    });
     f.addEventListener('click', (e) => {
       const b = e.target.closest('[data-volta]'); if (!b) return;
-      f[b.dataset.volta].value = b.dataset.v; sujo = true; $('cuSalvo').textContent = 'Não salvo'; calcular(); dicas();
+      f[b.dataset.volta].value = b.dataset.v; sujo = true; $('cuSalvo').textContent = 'Não salvo'; aplicarMedia(); calcular(); dicas();
     });
     $('cuCats').addEventListener('change', (e) => {
       const c = e.target.closest('[data-cat]'); if (!c || !podeEditar) return;
