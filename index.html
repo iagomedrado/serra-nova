@@ -10022,8 +10022,9 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       const nome = DIAS_L[i] + ' ' + br(d);
       if (fechado(d)) { linhas.push('*' + nome + ':* fábrica fechada' + (fechados[d] ? ' (' + fechados[d] + ')' : '')); return; }
       const fol = fs.filter((f) => ehFolga(f.id, d));
-      const txt = !fol.length ? 'ninguém folga' : fol.length === fs.length ? 'folga de todos' : 'folga: ' + fol.map((f) => f.nome).join(', ');
-      linhas.push('*' + nome + ':* ' + txt + (fol.length < fs.length ? ' (' + (fs.length - fol.length) + ' trabalhando)' : ''));
+      // Dia sem folga fica em branco depois do nome (pedido do Iago, 09/12/2026); sem contagem de quem trabalha.
+      const txt = !fol.length ? '' : fol.length === fs.length ? ' folga de todos' : ' folga: ' + fol.map((f) => f.nome).join(', ');
+      linhas.push('*' + nome + ':*' + txt);
     });
     const texto = linhas.join('\n');
     SN.ui.openModal('Copiar para o WhatsApp', `<div class="form"><label>Texto da escala<textarea class="ec-texto" readonly data-t></textarea></label>
