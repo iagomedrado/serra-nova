@@ -1256,6 +1256,16 @@
   .cu-num .cu-r { font-size: .85rem; color: var(--muted); }
   .cu-num.lucro b { color: var(--ok); }
   .cu-num.prejuizo b { color: var(--danger); }
+  .cu-num.lucro-mes { border-width: 2px; grid-column: 1 / -1; }
+  .cu-num.lucro-mes.lucro { border-color: var(--ok); }
+  .cu-num.lucro-mes.prejuizo { border-color: var(--danger); }
+  .cu-sim-aviso { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-left: 4px solid var(--ouro); background: var(--surface); border-radius: 0 8px 8px 0; font-size: .95rem; }
+  .cu-sim-aviso .link-btn { font-size: inherit; }
+  .cu-sim { display: grid; gap: 6px; margin: 4px 0 12px; padding: 10px 12px; border-left: 3px solid var(--ouro); background: var(--bg); border-radius: 0 8px 8px 0; }
+  .cu-sim-linha { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .cu-sim-linha label { flex: 1 1 180px; }
+  .cu-sim-rapido { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cu-total s { color: var(--muted); font-weight: 400; font-size: .9rem; margin-right: 6px; }
   .cu-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
   .cu-form { display: grid; gap: 10px; }
   .cu-dica { margin: -4px 0 4px; }
@@ -1804,6 +1814,20 @@
           <div class="panel-head-row"><h2 id="h-cu-contas">Contas pagas no mês</h2><span class="cu-total" id="cuContasTotal"></span></div>
           <p class="muted-note" style="margin-top:0">Só as categorias marcadas entram no custo. A escolha fica salva e vale para todos os meses.</p>
           <div class="cu-marcar" id="cuMarcar"><button type="button" class="link-btn" data-todas="1">Marcar todas</button><button type="button" class="link-btn" data-todas="0">Desmarcar todas</button></div>
+          <div class="cu-sim" id="cuSim">
+            <div class="cu-sim-linha">
+              <label>Simular outro total de contas (R$)
+                <input type="number" id="cuSimValor" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 180000"></label>
+              <button type="button" class="btn btn-small" id="cuSimLimpar" hidden>Voltar ao valor real</button>
+            </div>
+            <div class="cu-sim-rapido" id="cuSimRapido" role="group" aria-label="Mudar o total das contas em porcentagem">
+              <button type="button" class="btn btn-small" data-pct="-10">−10%</button>
+              <button type="button" class="btn btn-small" data-pct="-5">−5%</button>
+              <button type="button" class="btn btn-small" data-pct="5">+5%</button>
+              <button type="button" class="btn btn-small" data-pct="10">+10%</button>
+            </div>
+            <p class="form-hint" id="cuSimDica" style="margin:0">Para projetar cenários: troque o total e veja o custo e o lucro mudarem. A simulação não é salva e não muda o Livro de contas.</p>
+          </div>
           <div class="cu-cats" id="cuCats"><p class="empty-state-msg">Carregando…</p></div>
         </section>
       </div>
@@ -10280,6 +10304,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   let sb = null, podeEditar = false, carregado = false;
   let mes = '', dados = null, meses = {}, fora = new Set(), sujo = false, pedido = 0;
+  let simContas = null; // total das contas digitado para simular um cenário (não é salvo)
 
   const hoje = new Date();
   const mesAtual = () => hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0');
@@ -10426,7 +10451,21 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       const dentro = !fora.has(c.categoria);
       return '<label class="cu-cat' + (dentro ? '' : ' fora') + '"><input type="checkbox" data-cat="' + esc(c.categoria) + '"' + (dentro ? ' checked' : '') + (podeEditar ? '' : ' disabled') + '><span>' + esc(c.categoria) + '<small>' + c.pagamentos + (c.pagamentos === 1 ? ' pagamento' : ' pagamentos') + (dentro ? '' : ' · fora da soma') + '</small></span><b>' + brl.format(c.valor) + '</b></label>';
     }).join('');
-    $('cuContasTotal').textContent = brl.format(totalContas());
+    mostrarTotalContas();
+  }
+  function mostrarTotalContas() {
+    const real = totalContas();
+    $('cuContasTotal').innerHTML = simContas != null ? '<s>' + brl.format(real) + '</s>' + brl.format(simContas) : brl.format(real);
+    $('cuSimLimpar').hidden = simContas == null;
+    $('cuSimDica').innerHTML = simContas != null
+      ? 'Simulando ' + brl.format(simContas) + ' em contas (' + (simContas >= real ? '+' : '−') + brl.format(Math.abs(simContas - real)) + (real ? ', ' + (simContas >= real ? '+' : '−') + num(Math.abs(simContas / real - 1) * 100, 1) + '%' : '') + ' do real). Não é salvo.'
+      : 'Para projetar cenários: troque o total e veja o custo e o lucro mudarem. A simulação não é salva e não muda o Livro de contas.';
+  }
+  const contasUsadas = () => (simContas != null ? simContas : totalContas());
+  function simular(v) {
+    simContas = v == null || !isFinite(v) || v < 0 ? null : Math.round(v * 100) / 100;
+    if (simContas != null && Math.abs(simContas - totalContas()) < 0.005) simContas = null;
+    mostrarTotalContas(); calcular();
   }
   const totalContas = () => ((dados && dados.contas) || []).filter((c) => !fora.has(c.categoria)).reduce((s, c) => s + Number(c.valor), 0);
   let tCat = null;
@@ -10445,7 +10484,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const f = $('cuForm');
     const precoLeite = lerNum(f.preco_leite.value), leite = lerNum(f.leite_litros.value) || 0, pecas = lerNum(f.pecas.value) || 0;
     const peso = lerNum(f.peso_medio.value), venda = lerNum(f.preco_venda.value);
-    const contas = totalContas(), custoLeite = precoLeite != null ? leite * precoLeite : null;
+    const contasReais = totalContas(), contas = contasUsadas(), custoLeite = precoLeite != null ? leite * precoLeite : null;
     const total = contas + (custoLeite || 0), kg = peso ? pecas * peso : 0;
     const falta = [];
     if (precoLeite == null) falta.push('o preço do litro de leite');
@@ -10456,16 +10495,20 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const pronto = !falta.length;
     const custoKg = pronto && kg ? total / kg : null, custoL = pronto && leite ? total / leite : null;
     const resKg = custoKg != null && venda ? venda - custoKg : null;
+    const lucroMes = custoKg != null && venda ? kg * venda - total : null;
     const cartao = (rot, val, rod, cls) => '<div class="cu-num' + (cls ? ' ' + cls : '') + '"><small>' + rot + '</small><b>' + val + '</b><span class="cu-r">' + rod + '</span></div>';
     $('cuResultado').innerHTML =
       cartao('Custo por kg de queijo', custoKg != null ? brl.format(custoKg) : '—', pronto ? num(kg, 0) + ' kg produzidos' : 'Falta ' + falta[0], 'destaque') +
       cartao('Custo por litro de leite', custoL != null ? brl4.format(custoL) : '—', pronto ? num(leite, 0) + ' litros' : 'Falta ' + falta[0]) +
       cartao('Custo total do mês', brl.format(total), precoLeite == null ? 'Sem o leite: só as contas' : 'Contas + leite') +
       (venda ? cartao(resKg == null ? 'Resultado por kg' : resKg >= 0 ? 'Sobra por kg vendido' : 'Falta por kg vendido', resKg != null ? brl.format(Math.abs(resKg)) : '—', 'Vendido a ' + brl.format(venda) + '/kg', resKg == null ? '' : resKg >= 0 ? 'lucro' : 'prejuizo')
-        : cartao('Resultado por kg', '—', 'Informe o preço médio vendido'));
+        : cartao('Resultado por kg', '—', 'Informe o preço médio vendido'))
+      + (lucroMes != null ? cartao(lucroMes >= 0 ? 'Lucro estimado no mês' : 'Prejuízo estimado no mês', brl.format(Math.abs(lucroMes)), 'Vendendo ' + num(kg, 0) + ' kg a ' + brl.format(venda) + '/kg' + (kg * venda ? ' · margem de ' + num(lucroMes / (kg * venda) * 100, 1) + '%' : ''), 'lucro-mes ' + (lucroMes >= 0 ? 'lucro' : 'prejuizo'))
+        : cartao('Lucro estimado no mês', '—', venda ? 'Falta ' + (falta[0] || 'o custo por kg') : 'Informe o preço médio vendido', 'lucro-mes'))
+      + (simContas != null ? '<p class="cu-sim-aviso"><b>Simulação:</b> contas de ' + brl.format(simContas) + ' no lugar de ' + brl.format(contasReais) + ' (não é salvo). <button type="button" class="link-btn" data-sim-limpar>Voltar ao valor real</button></p>' : '');
     const L = (t, v, cls, sub) => '<div class="cu-linha' + (cls ? ' ' + cls : '') + '"><span>' + t + (sub ? '<small>' + sub + '</small>' : '') + '</span><b>' + v + '</b></div>';
     const marcadas = ((dados && dados.contas) || []).filter((c) => !fora.has(c.categoria)).length;
-    let h = L('Contas pagas no Livro de contas', brl.format(contas), '', marcadas + ' categorias marcadas')
+    let h = (simContas != null ? L('Contas (simulação)', brl.format(contas), '', 'Real no Livro de contas: ' + brl.format(contasReais) + ' em ' + marcadas + ' categorias marcadas') : L('Contas pagas no Livro de contas', brl.format(contas), '', marcadas + ' categorias marcadas'))
       + L('Leite comprado', custoLeite != null ? brl.format(custoLeite) : 'falta o preço', '', num(leite, 0) + ' L × ' + (precoLeite != null ? brl4.format(precoLeite) : '?'))
       + L('Custo total do mês', brl.format(total), 'total')
       + (usarMedia ? L('Peças pela média de produção', pecas ? num(pecas, 0) + ' peças' : '—', 'sub', num(leite, 0) + ' L ÷ ' + (lpp ? num(lpp, 2) + ' L por peça' : '?')) : '')
@@ -10477,7 +10520,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     if (venda && custoKg != null) {
       const fat = kg * venda, res = fat - total;
       h += L('Se vender tudo a ' + brl.format(venda) + '/kg', brl.format(fat), 'sub', num(kg, 0) + ' kg × ' + brl.format(venda))
-        + L(res >= 0 ? 'Sobra no mês' : 'Falta no mês', brl.format(Math.abs(res)), 'total', 'Venda − custo total');
+        + L(res >= 0 ? 'Lucro estimado no mês' : 'Prejuízo estimado no mês', brl.format(Math.abs(res)), 'total', 'Venda − custo total' + (fat ? ' · margem de ' + num(res / fat * 100, 1) + '%' : ''));
     }
     if (dados && Number(dados.creme_kg) > 0) h += L('Creme produzido no mês', num(dados.creme_kg, 0) + ' kg', 'sub', 'Não entra no custo por kg de queijo');
     if (!pronto) h = '<p class="muted-note" style="margin:0 0 8px">Para calcular o custo por kg e por litro, falta ' + falta.join(', ').replace(/, ([^,]*)$/, ' e $1') + '.</p>' + h;
@@ -10488,7 +10531,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   function irMes(m) {
     const vai = () => {
       if (SN.ui.closeModal) SN.ui.closeModal();
-      mes = m; $('cuMes').value = m; sujo = false;
+      mes = m; $('cuMes').value = m; sujo = false; simContas = null; $('cuSimValor').value = '';
       $('cuCats').innerHTML = '<p class="empty-state-msg">Carregando…</p>';
       carregarMes().catch((e) => { console.error(e); toast('Sem conexão com o servidor. Verifique a internet.'); });
     };
@@ -10526,6 +10569,15 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       const n = new Set(fora); cats.forEach((c) => { if (b.dataset.todas === '1') n.delete(c); else n.add(c); });
       trocarCategorias(n);
     });
+    $('cuSimValor').addEventListener('input', () => simular(lerNum($('cuSimValor').value)));
+    $('cuSimRapido').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pct]'); if (!b) return;
+      const v = contasUsadas() * (1 + Number(b.dataset.pct) / 100);
+      $('cuSimValor').value = (Math.round(v * 100) / 100).toFixed(2); simular(v);
+    });
+    const limparSim = () => { $('cuSimValor').value = ''; simular(null); };
+    $('cuSimLimpar').addEventListener('click', limparSim);
+    $('cuResultado').addEventListener('click', (e) => { if (e.target.closest('[data-sim-limpar]')) limparSim(); });
     $('cuMesAnt').addEventListener('click', () => irMes(mudaMes(mes, -1)));
     $('cuMesProx').addEventListener('click', () => irMes(mudaMes(mes, 1)));
     $('cuMes').addEventListener('change', () => { if (/^\d{4}-\d{2}$/.test($('cuMes').value)) irMes($('cuMes').value); });
