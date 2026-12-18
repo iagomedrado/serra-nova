@@ -937,6 +937,8 @@
   .vd-cad { display: grid; gap: 0; margin-bottom: 8px; }
   .vd-cad-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .vd-cad-item.inativo > span:first-child { color: var(--muted); }
+  .ec-dom { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: .85rem; color: var(--muted); }
+  .ec-dom select { font-size: .95rem; padding: 4px 6px; }
   .vd-cad-novo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
   .vd-cad-novo label { flex: 1 1 220px; }
   .vd-parcelas { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
@@ -9906,6 +9908,41 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     return (regras.grupos || []).map((g) => { const m = (g.membros || []).filter((id) => ids.has(id)); return { membros: m, minimo: Math.min(Number(g.minimo) || 0, m.length) }; })
       .filter((g) => g.membros.length > 1 && g.minimo > 0);
   }
+  /* Folga no domingo a cada N semanas (escala_funcionarios.domingo_cada; vazio = sem regra).
+     Cada pessoa tem a sua "vez" (semana do ciclo de N). Ela vem das semanas montadas: se folgou num domingo
+     nas N-1 semanas anteriores, a vez segue dali; se todas estão montadas e não folgou, é a vez agora.
+     Sem semanas montadas suficientes, a vez é escolhida para espalhar quem tem a mesma regra
+     (sem juntar no mesmo domingo quem está no mesmo grupo). */
+  const DOM = 6;
+  const cadaDom = (f) => Number(f.domingo_cada) || 0;
+  const textoDom = (n) => n === 2 ? 'domingo sim, domingo não' : n ? 'um domingo a cada ' + n + ' semanas' : 'sem regra';
+  function vezesDomingo(seg) {
+    const res = {}, fs = ativos(), grupos = gruposAtivos(), wk = numSemana(seg);
+    if (regras.folga_fixa === DOM) return res;
+    const mod = (x, n) => ((x % n) + n) % n;
+    [...new Set(fs.map(cadaDom))].filter(Boolean).forEach((n) => {
+      const mesmos = fs.filter((f) => cadaDom(f) === n), vez = {}, livres = {};
+      mesmos.forEach((f) => {
+        const pode = [mod(wk, n)];
+        for (let k = 1; k < n; k++) {
+          const s2 = addDias(seg, -7 * k), dom = addDias(s2, DOM);
+          if (!montada(s2)) { pode.push(mod(wk - k, n)); continue; }
+          if (!fechado(dom) && (folgas[dom] || new Set()).has(f.id)) { vez[f.id] = mod(wk - k, n); break; }
+        }
+        if (vez[f.id] === undefined) { if (pode.length === 1) vez[f.id] = pode[0]; else livres[f.id] = pode; }
+      });
+      const grupoDe = (id) => grupos.findIndex((g) => g.membros.includes(id));
+      const carga = (r, f) => mesmos.filter((o) => vez[o.id] === r).reduce((t, o) => t + 1 + (grupoDe(f.id) >= 0 && grupoDe(o.id) === grupoDe(f.id) ? 100 : 0), 0);
+      const semVez = mesmos.filter((f) => livres[f.id]);
+      semVez.filter((f) => grupoDe(f.id) >= 0).concat(semVez.filter((f) => grupoDe(f.id) < 0)).forEach((f) => {
+        let melhor = livres[f.id][0], nota = 1e9;
+        livres[f.id].slice().sort((x, y) => x - y).forEach((r) => { const c = carga(r, f); if (c < nota) { nota = c; melhor = r; } });
+        vez[f.id] = melhor;
+      });
+      mesmos.forEach((f) => { res[f.id] = vez[f.id] === mod(wk, n) ? 'folga' : 'trabalha'; });
+    });
+    return res;
+  }
 
   /* ---------- Dados ---------- */
   let versao = 0; // muda a cada alteração feita na tela; leitura que voltar depois disso é descartada
@@ -9984,17 +10021,24 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const res = {}; fs.forEach((f) => { res[f.id] = []; });
     const offG = grupos.map(() => [0, 0, 0, 0, 0, 0, 0]), evitar = R.evitar || [];
     let faltou = 0;
+    // Regra do domingo: quem está na vez já recebe a folga no domingo; quem folgou há pouco não pode.
+    const vez = cand.includes(DOM) && extra > 0 ? vezesDomingo(seg) : {};
+    const cabe = (f, i) => usado[i] < cap[i] && !grupos.some((g, gi) => g.membros.includes(f.id) && offG[gi][i] + 1 > g.membros.length - g.minimo);
+    const dar = (f, i) => { res[f.id].push(i); usado[i]++; grupos.forEach((g, gi) => { if (g.membros.includes(f.id)) offG[gi][i]++; }); };
+    ordem.forEach((f) => { if (vez[f.id] === 'folga' && cabe(f, DOM)) dar(f, DOM); });
     for (let r = 0; r < extra; r++) {
       ordem.forEach((f, idx) => {
+        if (res[f.id].length > r) return; // já tem a folga desta rodada (domingo da regra)
         let melhor = -1, nota = 1e9;
         cand.forEach((i) => {
+          if (i === DOM && vez[f.id]) return; // o domingo segue a regra da pessoa
           if (res[f.id].includes(i) || usado[i] >= cap[i]) return;
           if (grupos.some((g, gi) => g.membros.includes(f.id) && offG[gi][i] + 1 > g.membros.length - g.minimo)) return;
           const s = (evitar[i] ? 100 : 0) + usado[i] / Math.max(cap[i], 1) * 2 + hist[f.id][i] * 0.6 + ((idx + i * 3 + wk) % 7) * 0.01;
           if (s < nota) { nota = s; melhor = i; }
         });
         if (melhor < 0) faltou++;
-        else { res[f.id].push(melhor); usado[melhor]++; grupos.forEach((g, gi) => { if (g.membros.includes(f.id)) offG[gi][melhor]++; }); }
+        else dar(f, melhor);
       });
     }
     datas.forEach((d, i) => { folgas[d] = new Set(fechado(d) ? [] : fs.filter((f) => (i === fixa && fixaAberta) || res[f.id].includes(i)).map((f) => f.id)); });
@@ -10019,6 +10063,15 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       const q = datas.filter((d) => ehFolga(f.id, d)).length;
       if (q !== R.folgas_semana) l.push(f.nome + ': ' + q + (q === 1 ? ' folga' : ' folgas') + ', a regra é ' + R.folgas_semana);
     });
+    const dom = datas[DOM];
+    if (!fechado(dom) && dom >= hojeISO()) { // semanas que já passaram não mudam mais
+      const vez = vezesDomingo(seg);
+      fs.forEach((f) => {
+        const v = vez[f.id], folga = ehFolga(f.id, dom);
+        if (v === 'folga' && !folga) l.push(f.nome + ': é a vez de folgar no domingo ' + br(dom) + ' (' + textoDom(cadaDom(f)) + ')');
+        if (v === 'trabalha' && folga) l.push(f.nome + ': folga no domingo ' + br(dom) + ' fora da vez (' + textoDom(cadaDom(f)) + ')');
+      });
+    }
     return l;
   }
 
@@ -10163,13 +10216,24 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     SN.ui.openModal('Funcionários da escala', `
       <p class="modal-context">Quem sai de uso some da escala, mas as semanas antigas continuam guardadas.</p>
       <div class="vd-cad" data-lista>
-        ${lista.length ? lista.map((f) => `<div class="vd-cad-item${f.ativo ? '' : ' inativo'}" data-id="${esc(f.id)}"><span><b>${esc(f.nome)}</b>${f.ativo ? '' : '<br><small>fora de uso</small>'}</span>
+        ${lista.length ? lista.map((f) => `<div class="vd-cad-item${f.ativo ? '' : ' inativo'}" data-id="${esc(f.id)}"><span><b>${esc(f.nome)}</b>${f.ativo ? (podeEditar ? '' : '<br><small>Folga no domingo: ' + textoDom(cadaDom(f)) + '</small>') : '<br><small>fora de uso</small>'}${podeEditar && f.ativo ? `<label class="ec-dom">Folga no domingo${selDom(cadaDom(f))}</label>` : ''}</span>
           ${podeEditar ? `<span class="vd-acoes"><button type="button" class="link-btn" data-acao="editar">Renomear</button><button type="button" class="link-btn" data-acao="ativo">${f.ativo ? 'Tirar de uso' : 'Voltar a usar'}</button></span>` : ''}</div>`).join('') : '<p class="empty-state-msg">Nenhum funcionário cadastrado.</p>'}
       </div>
       ${podeEditar ? `<form class="form" data-novo style="margin-top:12px"><label>Novo funcionário<input type="text" name="nome" maxlength="60" placeholder="Nome" autocomplete="off"></label>
+        <label>Folga no domingo${selDom(0, 'domingo')}</label>
         <div class="modal-actions" style="margin-top:0"><button type="button" class="btn" data-fechar>Fechar</button><button type="submit" class="btn btn-primary">Adicionar</button></div></form>`
         : '<div class="modal-actions"><button type="button" class="btn" data-fechar>Fechar</button></div>'}`, (root) => {
       root.querySelector('[data-fechar]').addEventListener('click', SN.ui.closeModal);
+      root.querySelector('[data-lista]').addEventListener('change', async (e) => {
+        const sel = e.target.closest('select[data-dom]'); if (!sel || !podeEditar) return;
+        const f = funcionarios.find((x) => x.id === sel.closest('[data-id]').dataset.id); if (!f) return;
+        const n = Number(sel.value) || null; sel.disabled = true;
+        const { error } = await sb.from('escala_funcionarios').update({ domingo_cada: n }).eq('id', f.id);
+        sel.disabled = false;
+        if (error) { console.error(error); toast(erroMsg(error)); sel.value = String(cadaDom(f)); return; }
+        f.domingo_cada = n; render();
+        toast(f.nome + ': folga no domingo ' + textoDom(n || 0) + '. Monte as próximas semanas de novo.');
+      });
       root.querySelector('[data-lista]').addEventListener('click', async (e) => {
         const b = e.target.closest('[data-acao]'); if (!b || !podeEditar) return;
         const f = funcionarios.find((x) => x.id === b.closest('[data-id]').dataset.id); if (!f) return;
@@ -10185,12 +10249,17 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
         e.preventDefault();
         const nome = fn.nome.value.trim(); if (!nome) { toast('Digite o nome do funcionário.'); fn.nome.focus(); return; }
         const btn = fn.querySelector('button[type="submit"]'); btn.disabled = true;
-        const { error } = await sb.from('escala_funcionarios').insert({ nome });
+        const { error } = await sb.from('escala_funcionarios').insert({ nome, domingo_cada: Number(fn.domingo.value) || null });
         if (error) { console.error(error); toast(erroMsg(error)); btn.disabled = false; return; }
         toast(nome + ' adicionado. Monte a semana de novo para incluir nas folgas.');
         await carregar().catch(console.error); gerenciar();
       });
     });
+  }
+  function selDom(n, nome) {
+    const ops = [[0, 'Sem regra'], [2, 'Domingo sim, domingo não'], [3, 'Um domingo a cada 3 semanas'], [4, 'Um domingo a cada 4 semanas']];
+    if (n && !ops.some((o) => o[0] === n)) ops.push([n, 'Um domingo a cada ' + n + ' semanas']);
+    return `<select ${nome ? 'name="' + nome + '"' : 'data-dom'}>${ops.map((o) => `<option value="${o[0]}"${o[0] === n ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
   }
   function renomear(f) {
     SN.ui.openModal('Renomear funcionário', `<form class="form" data-f><label>Nome do funcionário<input type="text" name="nome" maxlength="60" value="${esc(f.nome)}" required autocomplete="off"></label>
