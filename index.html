@@ -939,6 +939,11 @@
   .vd-cad-item.inativo > span:first-child { color: var(--muted); }
   .ec-dom { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: .85rem; color: var(--muted); }
   .ec-dom select { font-size: .95rem; padding: 4px 6px; }
+  .ec-dom[hidden] { display: none; }
+  label.check.ec-cobchk { display: flex; align-items: flex-start; margin-top: 8px; font-size: .9rem; }
+  label.check.ec-cobchk input { flex: 0 0 auto; margin-top: 2px; }
+  .ec-nome small.ec-cob { display: block; font-size: .72rem; }
+  .ec-dia small { display: block; font-weight: 400; font-size: .68rem; }
   .vd-cad-novo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
   .vd-cad-novo label { flex: 1 1 220px; }
   .vd-parcelas { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
@@ -9892,6 +9897,9 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   }
   const ordemNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
   const ativos = () => funcionarios.filter((f) => f.ativo);
+  // Não contabilizar (escala_funcionarios.nao_contabilizar): a folga dele não conta nas regras (ex.: um terceirizado cobre o dia).
+  const coberto = (f) => !!(f && f.nao_contabilizar);
+  const presentes = (fs, d) => fs.filter((f) => coberto(f) || !ehFolga(f.id, d)).length;
   const nomeDe = (id) => (funcionarios.find((f) => f.id === id) || { nome: '?' }).nome;
   const juntar = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l.join('');
   const montada = (seg) => semanas[seg] === true;
@@ -9904,7 +9912,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   }
   const ehFolga = (id, data) => folgasDia(data).includes(id);
   function gruposAtivos() {
-    const ids = new Set(ativos().map((f) => f.id));
+    const ids = new Set(ativos().filter((f) => !coberto(f)).map((f) => f.id));
     return (regras.grupos || []).map((g) => { const m = (g.membros || []).filter((id) => ids.has(id)); return { membros: m, minimo: Math.min(Number(g.minimo) || 0, m.length) }; })
       .filter((g) => g.membros.length > 1 && g.minimo > 0);
   }
@@ -9920,8 +9928,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const res = {}, fs = ativos(), grupos = gruposAtivos(), wk = numSemana(seg);
     if (regras.folga_fixa === DOM) return res;
     const mod = (x, n) => ((x % n) + n) % n;
-    [...new Set(fs.map(cadaDom))].filter(Boolean).forEach((n) => {
-      const mesmos = fs.filter((f) => cadaDom(f) === n), vez = {}, livres = {};
+    [...new Set(fs.filter((f) => !coberto(f)).map(cadaDom))].filter(Boolean).forEach((n) => {
+      const mesmos = fs.filter((f) => !coberto(f) && cadaDom(f) === n), vez = {}, livres = {};
       mesmos.forEach((f) => {
         const pode = [mod(wk, n)];
         for (let k = 1; k < n; k++) {
@@ -10017,7 +10025,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const wk = numSemana(seg), rot = n ? ((wk % n) + n) % n : 0;
     const grupos = gruposAtivos(), noGrupo = (id) => grupos.some((g) => g.membros.includes(id));
     const girado = fs.slice(rot).concat(fs.slice(0, rot));
-    const ordem = girado.filter((f) => noGrupo(f.id)).concat(girado.filter((f) => !noGrupo(f.id))); // grupos escolhem primeiro
+    const regular = girado.filter((f) => !coberto(f));
+    const ordem = regular.filter((f) => noGrupo(f.id)).concat(regular.filter((f) => !noGrupo(f.id))); // grupos escolhem primeiro
     const res = {}; fs.forEach((f) => { res[f.id] = []; });
     const offG = grupos.map(() => [0, 0, 0, 0, 0, 0, 0]), evitar = R.evitar || [];
     let faltou = 0;
@@ -10041,6 +10050,19 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
         else dar(f, melhor);
       });
     }
+    // Não contabilizar: folga em qualquer dia aberto, sem contar no mínimo, nos grupos, no "evitar" nem no domingo;
+    // só varia os dias pelo histórico.
+    girado.filter(coberto).forEach((f, idx) => {
+      for (let r = 0; r < extra; r++) {
+        let melhor = -1, nota = 1e9;
+        cand.forEach((i) => {
+          if (res[f.id].includes(i)) return;
+          const s = hist[f.id][i] * 0.6 + ((idx + i * 3 + wk + r * 2) % 7) * 0.01;
+          if (s < nota) { nota = s; melhor = i; }
+        });
+        if (melhor < 0) faltou++; else res[f.id].push(melhor);
+      }
+    });
     datas.forEach((d, i) => { folgas[d] = new Set(fechado(d) ? [] : fs.filter((f) => (i === fixa && fixaAberta) || res[f.id].includes(i)).map((f) => f.id)); });
     semanas[seg] = true;
     return faltou;
@@ -10051,7 +10073,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     const datas = datasDa(seg), fs = ativos(), R = regras, l = [];
     datas.forEach((d, i) => {
       if (fechado(d)) return;
-      const t = fs.filter((f) => !ehFolga(f.id, d)).length, min = Number(R.minimo[i]) || 0;
+      const t = presentes(fs, d), min = Number(R.minimo[i]) || 0;
       if (min && t < min) l.push(DIAS_L[i] + ' ' + br(d) + ': ' + t + ' trabalhando, o mínimo é ' + min);
       if (i === R.folga_fixa) return;
       gruposAtivos().forEach((g) => {
@@ -10097,17 +10119,17 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     $('ecContagem').innerHTML = '<span class="ec-rot">Trabalhando</span>' + datas.map((d, i) => {
       const hoje = d === h ? ' hoje' : '', dis = podeEditar ? '' : ' disabled';
       if (fechado(d)) return '<button type="button" class="ec-cdia fechado' + hoje + '" data-dia="' + d + '"' + dis + ' aria-label="' + DIAS_L[i] + ' ' + br(d) + ', fábrica fechada"><span class="d">' + DIAS[i] + '</span><span class="dt">' + br(d) + '</span><span class="n">Fechada</span><span class="m">' + esc(fechados[d]) + '</span></button>';
-      const t = fs.filter((f) => !ehFolga(f.id, d)).length, min = Number(R.minimo[i]) || 0;
+      const t = presentes(fs, d), min = Number(R.minimo[i]) || 0;
       const m = [min ? 'mín. ' + min : '', (R.evitar || [])[i] && i !== R.folga_fixa ? 'evitar folga' : ''].filter(Boolean).join(' · ');
       return '<button type="button" class="ec-cdia' + hoje + (min && t < min ? ' falta' : '') + '" data-dia="' + d + '"' + dis + ' aria-label="' + DIAS_L[i] + ' ' + br(d) + ': ' + t + ' trabalhando' + (min ? ', mínimo ' + min : '') + '"><span class="d">' + DIAS[i] + '</span><span class="dt">' + br(d) + '</span><span class="n">' + t + '</span><span class="m">' + m + '</span></button>';
     }).join('');
     $('ecGrade').innerHTML = fs.length ? fs.map((f) => {
       const q = datas.filter((d) => ehFolga(f.id, d)).length, ok = q === R.folgas_semana;
-      return '<div class="ec-linha" data-f="' + esc(f.id) + '"><div class="ec-nome"><b>' + esc(f.nome) + '</b><small class="' + (ok ? '' : 'erro') + '">' + q + (q === 1 ? ' folga' : ' folgas') + '</small></div>' + datas.map((d, i) => {
+      return '<div class="ec-linha" data-f="' + esc(f.id) + '"><div class="ec-nome"><b>' + esc(f.nome) + '</b><small class="' + (ok ? '' : 'erro') + '">' + q + (q === 1 ? ' folga' : ' folgas') + '</small>' + (coberto(f) ? '<small class="ec-cob">não contabilizar</small>' : '') + '</div>' + datas.map((d, i) => {
         const hoje = d === h ? ' hoje' : '';
         if (fechado(d)) return '<button type="button" class="ec-dia' + hoje + '" disabled aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ': fábrica fechada">–</button>';
-        const fol = ehFolga(f.id, d), cls = fol ? (i === R.folga_fixa ? ' fixa' : ' folga') : '';
-        return '<button type="button" class="ec-dia' + cls + hoje + '" data-d="' + d + '" aria-pressed="' + fol + '" aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ' ' + br(d) + ': ' + (fol ? 'folga' : 'trabalha') + '">' + (fol ? 'Folga' : 'Trab.') + '</button>';
+        const fol = ehFolga(f.id, d), cls = fol ? (i === R.folga_fixa ? ' fixa' : ' folga') : '', cob = fol && coberto(f) && i !== R.folga_fixa;
+        return '<button type="button" class="ec-dia' + cls + hoje + '" data-d="' + d + '" aria-pressed="' + fol + '" aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ' ' + br(d) + ': ' + (fol ? 'folga' + (cob ? ', não contabilizada nas regras' : '') : 'trabalha') + '">' + (fol ? 'Folga' + (cob ? '<small>não conta</small>' : '') : 'Trab.') + '</button>';
       }).join('') + '</div>';
     }).join('') : '<p class="empty-state-msg">Nenhum funcionário em uso.' + (podeEditar ? ' Cadastre em "Funcionários".' : '') + '</p>';
   }
@@ -10122,7 +10144,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       else if ([4, 5, 6, 0].includes(new Date().getDay()) && !montada(addDias(seg, 7))) { avisoTitulo = 'Escala da próxima semana não montada'; avisoTexto = 'Monte a escala para avisar os funcionários.'; }
     }
     document.dispatchEvent(new CustomEvent('escala:resumo', { detail: {
-      carregado: true, fechadoHoje: fechado(h), motivoHoje: fechados[h] || '', folgasHoje: fol, trabalhandoHoje: fechado(h) ? 0 : fs.length - fol.length, avisoTitulo, avisoTexto
+      carregado: true, fechadoHoje: fechado(h), motivoHoje: fechados[h] || '', folgasHoje: fol, trabalhandoHoje: fechado(h) ? 0 : presentes(fs, h), avisoTitulo, avisoTexto
     } }));
   }
 
@@ -10216,7 +10238,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     SN.ui.openModal('Funcionários da escala', `
       <p class="modal-context">Quem sai de uso some da escala, mas as semanas antigas continuam guardadas.</p>
       <div class="vd-cad" data-lista>
-        ${lista.length ? lista.map((f) => `<div class="vd-cad-item${f.ativo ? '' : ' inativo'}" data-id="${esc(f.id)}"><span><b>${esc(f.nome)}</b>${f.ativo ? (podeEditar ? '' : '<br><small>Folga no domingo: ' + textoDom(cadaDom(f)) + '</small>') : '<br><small>fora de uso</small>'}${podeEditar && f.ativo ? `<label class="ec-dom">Folga no domingo${selDom(cadaDom(f))}</label>` : ''}</span>
+        ${lista.length ? lista.map((f) => `<div class="vd-cad-item${f.ativo ? '' : ' inativo'}" data-id="${esc(f.id)}"><span><b>${esc(f.nome)}</b>${f.ativo ? (podeEditar ? '' : '<br><small>Folga no domingo: ' + textoDom(cadaDom(f)) + '</small>') : '<br><small>fora de uso</small>'}${f.ativo && !podeEditar && coberto(f) ? '<br><small>Não contabilizar nas regras</small>' : ''}${podeEditar && f.ativo ? `<label class="check ec-cobchk"><input type="checkbox" data-cob${coberto(f) ? ' checked' : ''}> Não contabilizar (a folga não conta nas regras)</label><label class="ec-dom"${coberto(f) ? ' hidden' : ''}>Folga no domingo${selDom(cadaDom(f))}</label>` : ''}</span>
           ${podeEditar ? `<span class="vd-acoes"><button type="button" class="link-btn" data-acao="editar">Renomear</button><button type="button" class="link-btn" data-acao="ativo">${f.ativo ? 'Tirar de uso' : 'Voltar a usar'}</button></span>` : ''}</div>`).join('') : '<p class="empty-state-msg">Nenhum funcionário cadastrado.</p>'}
       </div>
       ${podeEditar ? `<form class="form" data-novo style="margin-top:12px"><label>Novo funcionário<input type="text" name="nome" maxlength="60" placeholder="Nome" autocomplete="off"></label>
@@ -10225,6 +10247,18 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
         : '<div class="modal-actions"><button type="button" class="btn" data-fechar>Fechar</button></div>'}`, (root) => {
       root.querySelector('[data-fechar]').addEventListener('click', SN.ui.closeModal);
       root.querySelector('[data-lista]').addEventListener('change', async (e) => {
+        const chk = e.target.closest('input[data-cob]');
+        if (chk && podeEditar) {
+          const f = funcionarios.find((x) => x.id === chk.closest('[data-id]').dataset.id); if (!f) return;
+          const v = chk.checked; chk.disabled = true;
+          const { error } = await sb.from('escala_funcionarios').update({ nao_contabilizar: v }).eq('id', f.id);
+          chk.disabled = false;
+          if (error) { console.error(error); toast(erroMsg(error)); chk.checked = !v; return; }
+          f.nao_contabilizar = v; render();
+          const dom = chk.closest('[data-id]').querySelector('.ec-dom'); if (dom) dom.hidden = v;
+          toast(v ? f.nome + ' não é mais contabilizado nas regras. Monte as próximas semanas de novo.' : f.nome + ' volta a contar nas regras. Monte as próximas semanas de novo.');
+          return;
+        }
         const sel = e.target.closest('select[data-dom]'); if (!sel || !podeEditar) return;
         const f = funcionarios.find((x) => x.id === sel.closest('[data-id]').dataset.id); if (!f) return;
         const n = Number(sel.value) || null; sel.disabled = true;
