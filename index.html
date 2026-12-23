@@ -9897,8 +9897,8 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
   }
   const ordemNome = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
   const ativos = () => funcionarios.filter((f) => f.ativo);
-  // Coberto (escala_funcionarios.coberto): um terceirizado cobre o dia de folga, por isso a folga dele não conta nas regras.
-  const coberto = (f) => !!(f && f.coberto);
+  // Não contabilizar (escala_funcionarios.nao_contabilizar): a folga dele não conta nas regras (ex.: um terceirizado cobre o dia).
+  const coberto = (f) => !!(f && f.nao_contabilizar);
   const presentes = (fs, d) => fs.filter((f) => coberto(f) || !ehFolga(f.id, d)).length;
   const nomeDe = (id) => (funcionarios.find((f) => f.id === id) || { nome: '?' }).nome;
   const juntar = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l.join('');
@@ -10050,7 +10050,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
         else dar(f, melhor);
       });
     }
-    // Coberto por terceirizado: folga em qualquer dia aberto, sem contar no mínimo, nos grupos, no "evitar" nem no domingo;
+    // Não contabilizar: folga em qualquer dia aberto, sem contar no mínimo, nos grupos, no "evitar" nem no domingo;
     // só varia os dias pelo histórico.
     girado.filter(coberto).forEach((f, idx) => {
       for (let r = 0; r < extra; r++) {
@@ -10125,11 +10125,11 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     }).join('');
     $('ecGrade').innerHTML = fs.length ? fs.map((f) => {
       const q = datas.filter((d) => ehFolga(f.id, d)).length, ok = q === R.folgas_semana;
-      return '<div class="ec-linha" data-f="' + esc(f.id) + '"><div class="ec-nome"><b>' + esc(f.nome) + '</b><small class="' + (ok ? '' : 'erro') + '">' + q + (q === 1 ? ' folga' : ' folgas') + '</small>' + (coberto(f) ? '<small class="ec-cob">coberto por terceirizado</small>' : '') + '</div>' + datas.map((d, i) => {
+      return '<div class="ec-linha" data-f="' + esc(f.id) + '"><div class="ec-nome"><b>' + esc(f.nome) + '</b><small class="' + (ok ? '' : 'erro') + '">' + q + (q === 1 ? ' folga' : ' folgas') + '</small>' + (coberto(f) ? '<small class="ec-cob">não contabilizar</small>' : '') + '</div>' + datas.map((d, i) => {
         const hoje = d === h ? ' hoje' : '';
         if (fechado(d)) return '<button type="button" class="ec-dia' + hoje + '" disabled aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ': fábrica fechada">–</button>';
         const fol = ehFolga(f.id, d), cls = fol ? (i === R.folga_fixa ? ' fixa' : ' folga') : '', cob = fol && coberto(f) && i !== R.folga_fixa;
-        return '<button type="button" class="ec-dia' + cls + hoje + '" data-d="' + d + '" aria-pressed="' + fol + '" aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ' ' + br(d) + ': ' + (fol ? 'folga' + (cob ? ', coberto por terceirizado' : '') : 'trabalha') + '">' + (fol ? 'Folga' + (cob ? '<small>terc.</small>' : '') : 'Trab.') + '</button>';
+        return '<button type="button" class="ec-dia' + cls + hoje + '" data-d="' + d + '" aria-pressed="' + fol + '" aria-label="' + esc(f.nome) + ', ' + DIAS_L[i] + ' ' + br(d) + ': ' + (fol ? 'folga' + (cob ? ', não contabilizada nas regras' : '') : 'trabalha') + '">' + (fol ? 'Folga' + (cob ? '<small>não conta</small>' : '') : 'Trab.') + '</button>';
       }).join('') + '</div>';
     }).join('') : '<p class="empty-state-msg">Nenhum funcionário em uso.' + (podeEditar ? ' Cadastre em "Funcionários".' : '') + '</p>';
   }
@@ -10238,7 +10238,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     SN.ui.openModal('Funcionários da escala', `
       <p class="modal-context">Quem sai de uso some da escala, mas as semanas antigas continuam guardadas.</p>
       <div class="vd-cad" data-lista>
-        ${lista.length ? lista.map((f) => `<div class="vd-cad-item${f.ativo ? '' : ' inativo'}" data-id="${esc(f.id)}"><span><b>${esc(f.nome)}</b>${f.ativo ? (podeEditar ? '' : '<br><small>Folga no domingo: ' + textoDom(cadaDom(f)) + '</small>') : '<br><small>fora de uso</small>'}${f.ativo && !podeEditar && coberto(f) ? '<br><small>Coberto por terceirizado na folga</small>' : ''}${podeEditar && f.ativo ? `<label class="check ec-cobchk"><input type="checkbox" data-cob${coberto(f) ? ' checked' : ''}> Coberto por terceirizado na folga (fica fora das regras)</label><label class="ec-dom"${coberto(f) ? ' hidden' : ''}>Folga no domingo${selDom(cadaDom(f))}</label>` : ''}</span>
+        ${lista.length ? lista.map((f) => `<div class="vd-cad-item${f.ativo ? '' : ' inativo'}" data-id="${esc(f.id)}"><span><b>${esc(f.nome)}</b>${f.ativo ? (podeEditar ? '' : '<br><small>Folga no domingo: ' + textoDom(cadaDom(f)) + '</small>') : '<br><small>fora de uso</small>'}${f.ativo && !podeEditar && coberto(f) ? '<br><small>Não contabilizar nas regras</small>' : ''}${podeEditar && f.ativo ? `<label class="check ec-cobchk"><input type="checkbox" data-cob${coberto(f) ? ' checked' : ''}> Não contabilizar (a folga não conta nas regras)</label><label class="ec-dom"${coberto(f) ? ' hidden' : ''}>Folga no domingo${selDom(cadaDom(f))}</label>` : ''}</span>
           ${podeEditar ? `<span class="vd-acoes"><button type="button" class="link-btn" data-acao="editar">Renomear</button><button type="button" class="link-btn" data-acao="ativo">${f.ativo ? 'Tirar de uso' : 'Voltar a usar'}</button></span>` : ''}</div>`).join('') : '<p class="empty-state-msg">Nenhum funcionário cadastrado.</p>'}
       </div>
       ${podeEditar ? `<form class="form" data-novo style="margin-top:12px"><label>Novo funcionário<input type="text" name="nome" maxlength="60" placeholder="Nome" autocomplete="off"></label>
@@ -10251,12 +10251,12 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
         if (chk && podeEditar) {
           const f = funcionarios.find((x) => x.id === chk.closest('[data-id]').dataset.id); if (!f) return;
           const v = chk.checked; chk.disabled = true;
-          const { error } = await sb.from('escala_funcionarios').update({ coberto: v }).eq('id', f.id);
+          const { error } = await sb.from('escala_funcionarios').update({ nao_contabilizar: v }).eq('id', f.id);
           chk.disabled = false;
           if (error) { console.error(error); toast(erroMsg(error)); chk.checked = !v; return; }
-          f.coberto = v; render();
+          f.nao_contabilizar = v; render();
           const dom = chk.closest('[data-id]').querySelector('.ec-dom'); if (dom) dom.hidden = v;
-          toast(v ? f.nome + ' fica fora das regras: a folga é coberta por terceirizado. Monte as próximas semanas de novo.' : f.nome + ' volta a contar nas regras. Monte as próximas semanas de novo.');
+          toast(v ? f.nome + ' não é mais contabilizado nas regras. Monte as próximas semanas de novo.' : f.nome + ' volta a contar nas regras. Monte as próximas semanas de novo.');
           return;
         }
         const sel = e.target.closest('select[data-dom]'); if (!sel || !podeEditar) return;
