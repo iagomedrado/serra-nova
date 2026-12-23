@@ -940,6 +940,9 @@
   .ec-dom { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: .85rem; color: var(--muted); }
   .ec-dom select { font-size: .95rem; padding: 4px 6px; }
   .ec-dom[hidden] { display: none; }
+  .ec-semanas { margin: 0 0 4px; padding-left: 20px; }
+  .ec-semanas li { margin: 2px 0; }
+  .ec-semanas small { color: var(--muted); }
   label.check.ec-cobchk { display: flex; align-items: flex-start; margin-top: 8px; font-size: .9rem; }
   label.check.ec-cobchk input { flex: 0 0 auto; margin-top: 2px; }
   .ec-nome small.ec-cob { display: block; font-size: .72rem; }
@@ -1869,7 +1872,7 @@
         </div>
         <p class="muted-note" id="ecDica">Toque no dia de um funcionário para trocar entre trabalha e folga. Toque no número de cima para marcar o dia como feriado (fábrica fechada).</p>
         <div class="ec-rodape" id="ecRodape">
-          <button type="button" class="btn btn-primary" id="ecMontar" hidden>Montar automaticamente</button>
+          <button type="button" class="btn btn-primary" id="ecMontar" hidden>Montar o mês</button>
           <button type="button" class="btn" id="ecCopiar">Copiar para o WhatsApp</button>
           <button type="button" class="btn" id="ecLimpar" hidden>Limpar semana</button>
         </div>
@@ -10110,7 +10113,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     $('ecTitulo').textContent = 'Semana de ' + br(seg) + ' a ' + br(fim) + '/' + fim.slice(0, 4) + rel;
     if (!montada(seg)) {
       $('ecAviso').innerHTML = '<div class="ec-aviso"><span><b>Escala ainda não montada.</b> Só a folga fixa está marcada.</span>' +
-        (podeEditar ? '<button type="button" class="btn btn-primary btn-small" data-acao="montar">Montar automaticamente</button>' : '') + '</div>';
+        (podeEditar ? '<button type="button" class="btn btn-primary btn-small" data-acao="montar">Montar o mês</button>' : '') + '</div>';
     } else {
       const p = problemas(seg);
       $('ecAviso').innerHTML = p.length ? '<div class="ec-aviso"><div><b>Confira:</b><ul>' + p.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>'
@@ -10150,16 +10153,60 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
 
   /* ---------- Ações ---------- */
   function soConsulta() { toast('Você tem acesso a esta aba só para consulta.'); }
+  /* Montar o mês (23/12/2026, pedido do Iago: gerar a escala por mês e não por semana).
+     Monta, em ordem, todas as semanas (segunda a domingo) que têm algum dia no mês, para a regra do domingo
+     e o rodízio seguirem de uma semana para a outra. Semanas que já passaram não mudam; as já montadas só são
+     refeitas se a pessoa marcar. */
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const nomeMes = (m) => MESES[Number(m.slice(5, 7)) - 1] + ' de ' + m.slice(0, 4);
+  const mesDaSemana = (seg) => addDias(seg, 3).slice(0, 7); // a quinta-feira decide de que mês é a semana
+  function semanasDoMes(m) {
+    const ini = m + '-01', fim = iso(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)), l = [];
+    for (let s2 = segunda(ini); s2 <= fim; s2 = addDias(s2, 7)) l.push(s2);
+    return l;
+  }
   function acaoMontar() {
     if (!podeEditar) { soConsulta(); return; }
-    const seg = semanaIni;
-    const vai = () => {
-      SN.ui.closeModal();
-      const f = montar(seg); render(); agendar(seg);
-      toast(f ? 'Escala montada, mas ' + f + (f === 1 ? ' folga não coube' : ' folgas não couberam') + ' nas regras. Confira o aviso.' : 'Escala da semana montada.');
+    const corpo = (m) => {
+      const h = hojeISO(), ws = semanasDoMes(m);
+      return ws.map((w) => {
+        const fim = addDias(w, 6), passou = fim < h;
+        const sit = passou ? 'já passou, fica como está' : montada(w) ? 'já montada' : 'ainda não montada';
+        return '<li>' + br(w) + ' a ' + br(fim) + ' <small>(' + sit + ')</small></li>';
+      }).join('');
     };
-    if (montada(seg)) SN.ui.confirmar({ titulo: 'Montar de novo?', mensagem: 'A escala desta semana será refeita e as trocas feitas à mão serão perdidas.', botao: 'Montar de novo', acao: vai });
-    else vai();
+    const m0 = mesDaSemana(semanaIni);
+    SN.ui.openModal('Montar a escala do mês', `<form class="form" data-f>
+      <label>Mês<input type="month" name="mes" value="${m0}" required></label>
+      <p class="form-hint" data-nome>Semanas de ${esc(nomeMes(m0))}:</p>
+      <ul class="ec-semanas" data-l>${corpo(m0)}</ul>
+      <label class="check ec-cobchk"><input type="checkbox" name="refazer"> Refazer também as semanas já montadas (as trocas feitas à mão nelas serão perdidas)</label>
+      <p class="form-hint">A primeira e a última semana podem ter dias do mês vizinho: a semana é montada inteira, de segunda a domingo.</p>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Cancelar</button><button type="submit" class="btn btn-primary">Montar o mês</button></div></form>`, (root) => {
+      const fm = root.querySelector('[data-f]');
+      root.querySelector('[data-voltar]').addEventListener('click', SN.ui.closeModal);
+      fm.mes.addEventListener('change', () => {
+        if (!/^\d{4}-\d{2}$/.test(fm.mes.value)) return;
+        root.querySelector('[data-nome]').textContent = 'Semanas de ' + nomeMes(fm.mes.value) + ':';
+        root.querySelector('[data-l]').innerHTML = corpo(fm.mes.value);
+      });
+      fm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const m = fm.mes.value; if (!/^\d{4}-\d{2}$/.test(m)) { toast('Escolha o mês.'); return; }
+        const h = hojeISO(), refazer = fm.refazer.checked;
+        const ws = semanasDoMes(m).filter((w) => addDias(w, 6) >= h && (refazer || !montada(w)));
+        if (!ws.length) { toast('Nenhuma semana para montar em ' + nomeMes(m) + '. Para refazer as já montadas, marque a caixa.'); return; }
+        const precisa = addDias(ws[0], -7 * 9);
+        if (carregadoDesde && precisa < carregadoDesde) { toast('Carregando as semanas anteriores… tente de novo em instantes.'); atualizar(precisa); return; }
+        SN.ui.closeModal();
+        let faltou = 0;
+        ws.forEach((w) => { faltou += montar(w); agendar(w); });
+        if (!ws.includes(semanaIni)) semanaIni = ws[0];
+        render();
+        const q = ws.length + (ws.length === 1 ? ' semana montada' : ' semanas montadas');
+        toast(faltou ? 'Escala de ' + nomeMes(m) + ': ' + q + ', mas ' + faltou + (faltou === 1 ? ' folga não coube' : ' folgas não couberam') + ' nas regras. Confira cada semana.' : 'Escala de ' + nomeMes(m) + ': ' + q + '.');
+      });
+    });
   }
   function tocar(fid, data) {
     if (!podeEditar) { soConsulta(); return; }
@@ -10186,7 +10233,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     SN.ui.openModal(DIAS_L[i] + ', ' + br(data) + '/' + data.slice(0, 4), `<form class="form" data-f>
       <label class="check"><input type="checkbox" name="fech" ${f ? 'checked' : ''}> Fábrica fechada neste dia (feriado)</label>
       <label>Motivo<input type="text" name="motivo" maxlength="60" placeholder="Ex.: Natal" value="${esc(f ? fechados[data] : '')}" autocomplete="off"></label>
-      <p class="form-hint">No dia fechado ninguém trabalha e ele não conta como folga. Depois de mudar, use "Montar automaticamente" para refazer o rodízio da semana.</p>
+      <p class="form-hint">No dia fechado ninguém trabalha e ele não conta como folga. Depois de mudar, use "Montar o mês" (marcando "Refazer também as semanas já montadas") para refazer o rodízio.</p>
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form>`, (root) => {
       const fm = root.querySelector('[data-f]');
       root.querySelector('[data-voltar]').addEventListener('click', SN.ui.closeModal);
@@ -10207,25 +10254,38 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       });
     });
   }
-  function copiar() {
-    const seg = semanaIni, fs = ativos(), datas = datasDa(seg);
-    const linhas = ['*Escala de folgas – semana de ' + br(seg) + ' a ' + br(datas[6]) + '*', ''];
-    if (!montada(seg)) linhas.push('(escala ainda não montada: só a folga fixa)', '');
-    datas.forEach((d, i) => {
+  function linhasSemana(seg, soMes) {
+    const fs = ativos(), l = [];
+    if (!montada(seg)) l.push('(escala ainda não montada: só a folga fixa)');
+    datasDa(seg).forEach((d, i) => {
+      if (soMes && d.slice(0, 7) !== soMes) return;
       const nome = DIAS_L[i] + ' ' + br(d);
-      if (fechado(d)) { linhas.push('*' + nome + ':* fábrica fechada' + (fechados[d] ? ' (' + fechados[d] + ')' : '')); return; }
+      if (fechado(d)) { l.push('*' + nome + ':* fábrica fechada' + (fechados[d] ? ' (' + fechados[d] + ')' : '')); return; }
       const fol = fs.filter((f) => ehFolga(f.id, d));
       // Dia sem folga fica em branco depois do nome (pedido do Iago, 09/12/2026); sem contagem de quem trabalha.
       const txt = !fol.length ? '' : fol.length === fs.length ? ' folga de todos' : ' folga: ' + fol.map((f) => f.nome).join(', ');
-      linhas.push('*' + nome + ':*' + txt);
+      l.push('*' + nome + ':*' + txt);
     });
-    const texto = linhas.join('\n');
-    SN.ui.openModal('Copiar para o WhatsApp', `<div class="form"><label>Texto da escala<textarea class="ec-texto" readonly data-t></textarea></label>
+    return l;
+  }
+  function textoCopia(tipo) {
+    const seg = semanaIni;
+    if (tipo === 'semana') return ['*Escala de folgas – semana de ' + br(seg) + ' a ' + br(addDias(seg, 6)) + '*', ''].concat(linhasSemana(seg)).join('\n');
+    const m = mesDaSemana(seg), l = ['*Escala de folgas – ' + nomeMes(m) + '*'];
+    semanasDoMes(m).forEach((w) => { l.push('', '_Semana de ' + br(w) + ' a ' + br(addDias(w, 6)) + '_'); l.push(...linhasSemana(w, m)); });
+    return l.join('\n');
+  }
+  function copiar() {
+    const m = mesDaSemana(semanaIni);
+    SN.ui.openModal('Copiar para o WhatsApp', `<div class="form"><label>O que copiar<select data-tipo><option value="mes">O mês todo (${esc(nomeMes(m))})</option><option value="semana">Só a semana de ${br(semanaIni)} a ${br(addDias(semanaIni, 6))}</option></select></label>
+      <label>Texto da escala<textarea class="ec-texto" readonly data-t></textarea></label>
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Fechar</button><button type="button" class="btn btn-primary" data-copiar>Copiar</button></div></div>`, (root) => {
-      const t = root.querySelector('[data-t]'); t.value = texto;
+      const t = root.querySelector('[data-t]'), tipo = root.querySelector('[data-tipo]'), b = root.querySelector('[data-copiar]');
+      const atual = () => { t.value = textoCopia(tipo.value); b.textContent = 'Copiar'; };
+      atual(); tipo.addEventListener('change', atual);
       root.querySelector('[data-voltar]').addEventListener('click', SN.ui.closeModal);
-      root.querySelector('[data-copiar]').addEventListener('click', (e) => {
-        const b = e.currentTarget, ok = () => { b.textContent = 'Copiado ✓'; toast('Escala copiada. Cole na conversa do WhatsApp.'); };
+      b.addEventListener('click', () => {
+        const texto = t.value, ok = () => { b.textContent = 'Copiado ✓'; toast('Escala copiada. Cole na conversa do WhatsApp.'); };
         const manual = () => { t.select(); try { document.execCommand('copy'); ok(); } catch (x) { toast('Selecione o texto e copie.'); } };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, manual); else manual();
       });
@@ -10328,7 +10388,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
       <p class="form-hint" style="margin:0">Pessoas que fazem o mesmo serviço. Em todo dia de trabalho, fica o mínimo do grupo trabalhando.</p>
       ${grHTML}
       <div><button type="button" class="btn btn-small" data-novo-g>+ Novo grupo</button></div>
-      <p class="form-hint" style="margin:0">As regras valem para as próximas vezes que a escala for montada. Semanas já montadas não mudam sozinhas: use "Montar automaticamente" nelas.</p>
+      <p class="form-hint" style="margin:0">As regras valem para as próximas vezes que a escala for montada. Semanas já montadas não mudam sozinhas: use "Montar o mês" e marque "Refazer também as semanas já montadas".</p>
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-voltar>Cancelar</button><button type="submit" class="btn btn-primary">Salvar</button></div></form>`, (root) => {
       const fm = root.querySelector('[data-f]');
       const ler = () => [...root.querySelectorAll('[data-g]')].map((b) => ({ membros: [...b.querySelectorAll('[data-m]:checked')].map((c) => c.value), minimo: Math.max(1, parseInt(b.querySelector('[data-min]').value, 10) || 1) }));
