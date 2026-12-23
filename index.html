@@ -9926,12 +9926,24 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
      (sem juntar no mesmo domingo quem está no mesmo grupo). */
   const DOM = 6;
   const cadaDom = (f) => Number(f.domingo_cada) || 0;
-  const textoDom = (n) => n === 2 ? 'domingo sim, domingo não' : n ? 'um domingo a cada ' + n + ' semanas' : 'sem regra';
+  const textoDom = (n) => n === 1 ? 'um domingo por mês' : n === 2 ? 'domingo sim, domingo não' : n ? 'um domingo a cada ' + n + ' semanas' : 'sem regra';
   function vezesDomingo(seg) {
     const res = {}, fs = ativos(), grupos = gruposAtivos(), wk = numSemana(seg);
     if (regras.folga_fixa === DOM) return res;
     const mod = (x, n) => ((x % n) + n) % n;
-    [...new Set(fs.filter((f) => !coberto(f)).map(cadaDom))].filter(Boolean).forEach((n) => {
+    const grupoDe = (id) => grupos.findIndex((g) => g.membros.includes(id));
+    // Um domingo por mês (domingo_cada = 1, pedido do Iago em 23/12/2026): cada pessoa tem um domingo do mês,
+    // espalhando quem tem a regra (grupo primeiro) e girando a cada mês. Se já folgou num domingo antes neste mês,
+    // trabalha; se o domingo dela já passou sem folga (trocas à mão, fábrica fechada), folga no próximo.
+    const dom = addDias(seg, DOM), mes = dom.slice(0, 7);
+    const doms = []; for (let d = addDias(dom, -7 * Math.floor((Number(dom.slice(8)) - 1) / 7)); d.slice(0, 7) === mes; d = addDias(d, 7)) doms.push(d);
+    const idx = doms.indexOf(dom), numMes = Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5, 7));
+    const mensais = fs.filter((f) => !coberto(f) && cadaDom(f) === 1);
+    mensais.filter((f) => grupoDe(f.id) >= 0).concat(mensais.filter((f) => grupoDe(f.id) < 0)).forEach((f, pos) => {
+      const ja = doms.slice(0, idx).some((d) => montada(segunda(d)) && !fechado(d) && (folgas[d] || new Set()).has(f.id));
+      res[f.id] = !ja && (pos + numMes) % doms.length <= idx ? 'folga' : 'trabalha';
+    });
+    [...new Set(fs.filter((f) => !coberto(f)).map(cadaDom))].filter((n) => n > 1).forEach((n) => {
       const mesmos = fs.filter((f) => !coberto(f) && cadaDom(f) === n), vez = {}, livres = {};
       mesmos.forEach((f) => {
         const pode = [mod(wk, n)];
@@ -9942,7 +9954,6 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
         }
         if (vez[f.id] === undefined) { if (pode.length === 1) vez[f.id] = pode[0]; else livres[f.id] = pode; }
       });
-      const grupoDe = (id) => grupos.findIndex((g) => g.membros.includes(id));
       const carga = (r, f) => mesmos.filter((o) => vez[o.id] === r).reduce((t, o) => t + 1 + (grupoDe(f.id) >= 0 && grupoDe(o.id) === grupoDe(f.id) ? 100 : 0), 0);
       const semVez = mesmos.filter((f) => livres[f.id]);
       semVez.filter((f) => grupoDe(f.id) >= 0).concat(semVez.filter((f) => grupoDe(f.id) < 0)).forEach((f) => {
@@ -10351,7 +10362,7 @@ window.SN_Livro = { iniciar(ctx) { if (iniciado) return; iniciado = true; init(c
     });
   }
   function selDom(n, nome) {
-    const ops = [[0, 'Sem regra'], [2, 'Domingo sim, domingo não'], [3, 'Um domingo a cada 3 semanas'], [4, 'Um domingo a cada 4 semanas']];
+    const ops = [[0, 'Sem regra'], [1, 'Um domingo por mês'], [2, 'Domingo sim, domingo não'], [3, 'Um domingo a cada 3 semanas'], [4, 'Um domingo a cada 4 semanas']];
     if (n && !ops.some((o) => o[0] === n)) ops.push([n, 'Um domingo a cada ' + n + ' semanas']);
     return `<select ${nome ? 'name="' + nome + '"' : 'data-dom'}>${ops.map((o) => `<option value="${o[0]}"${o[0] === n ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
   }
